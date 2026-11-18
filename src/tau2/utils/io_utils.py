@@ -41,6 +41,27 @@ def load_results_dict(path: str | Path) -> dict[str, Any]:
     return data
 
 
+# Folders inside a run directory that never contain other runs.
+_RUN_INTERNAL_DIRS = {"artifacts", "simulations", "notes"}
+
+
+def find_run_dirs(root: str | Path) -> list[Path]:
+    """Run directories (folders holding a ``results.json``) at or under ``root``.
+
+    Runs may be nested, e.g. ``results/main/A-luna_all50_t3/``. The search
+    does not descend into a run directory or into run-internal folders
+    (``artifacts/``, ``simulations/``, ``notes/``).
+    """
+    root = Path(root)
+    if (root / "results.json").is_file():
+        return [root]
+    runs: list[Path] = []
+    for child in sorted(root.iterdir()):
+        if child.is_dir() and child.name not in _RUN_INTERNAL_DIRS:
+            runs.extend(find_run_dirs(child))
+    return runs
+
+
 def expand_paths(paths: list[str], extension: str | None = None) -> list[str]:
     """Expand directories and glob patterns into a list of files.
 
@@ -58,23 +79,11 @@ def expand_paths(paths: list[str], extension: str | None = None) -> list[str]:
         if path_obj.is_file():
             files.append(str(path_obj))
         elif path_obj.is_dir():
-            # If the directory itself contains a results.json, treat it as a
-            # single simulation result directory.
-            results_file = path_obj / "results.json"
-            if extension == ".json" and results_file.exists():
-                files.append(str(results_file))
-            # Parent simulations directory: collect results.json from each
-            # immediate subdirectory.
-            elif extension == ".json" and (
-                path_obj.name == "simulations"
-                or path_obj.parent.name == "tau2"
-                and path_obj.name == "simulations"
-            ):
-                for subdir in path_obj.iterdir():
-                    if subdir.is_dir():
-                        sim_file = subdir / "results.json"
-                        if sim_file.exists():
-                            files.append(str(sim_file))
+            # A run directory, or a folder of (possibly nested) run
+            # directories: collect each run's results.json.
+            run_dirs = find_run_dirs(path_obj) if extension == ".json" else []
+            if run_dirs:
+                files.extend(str(run_dir / "results.json") for run_dir in run_dirs)
             else:
                 for file_path in path_obj.rglob("*"):
                     if file_path.is_file():

@@ -21,7 +21,10 @@ from pydantic import BaseModel, ValidationError
 from tau2.config import (
     DEFAULT_LLM_CACHE_TYPE,
     DEFAULT_MAX_RETRIES,
+    DEFAULT_RATE_LIMIT_MAX_WAITS,
     LLM_CACHE_ENABLED,
+    RATE_LIMIT_DEFAULT_WAIT_SECONDS,
+    RATE_LIMIT_MAX_WAIT_SECONDS,
     REDIS_CACHE_TTL,
     REDIS_CACHE_VERSION,
     REDIS_HOST,
@@ -461,19 +464,39 @@ def generate(
     raise AssertionError("response validation loop did not return or raise")
 
 
-# OpenRouter can rate limit an account per minute (for example new accounts).
-# litellm's own retries come too fast to outlast a one-minute window, and a
-# failure would make the runner restart the whole task. So a rate-limited call
-# waits until the window resets and sends the same request again. The request
-# is unchanged, so this affects only timing, never what the model sees.
-# Set TAU2_RATE_LIMIT_MAX_WAITS=0 to turn this off.
-RATE_LIMIT_MAX_WAITS = int(os.environ.get("TAU2_RATE_LIMIT_MAX_WAITS", "10"))
-RATE_LIMIT_DEFAULT_WAIT_SECONDS = 30.0
-RATE_LIMIT_MAX_WAIT_SECONDS = 120.0
+def get_reasoning_summary(message: Any) -> Optional[str]:
+    """The reasoning summary a provider returned with a message, if any.
+
+    OpenRouter returns OpenAI reasoning models' summaries (not their full
+    reasoning) on some calls; LiteLLM exposes them as ``reasoning_content``.
+    """
+    reasoning = getattr(message, "reasoning_content", None)
+    if not reasoning:
+        fields = getattr(message, "provider_specific_fields", None) or {}
+        reasoning = fields.get("reasoning_content") or fields.get("reasoning")
+    return reasoning if isinstance(reasoning, str) and reasoning.strip() else None
+
+
+def _rate_limit_max_waits() -> int:
+    """TAU2_RATE_LIMIT_MAX_WAITS if it is a non-negative integer, else the default."""
+    value = os.environ.get("TAU2_RATE_LIMIT_MAX_WAITS")
+    if value is None:
+        return DEFAULT_RATE_LIMIT_MAX_WAITS
+    try:
+        return max(0, int(value))
+    except ValueError:
+        logger.warning(
+            f"Ignoring TAU2_RATE_LIMIT_MAX_WAITS={value!r}; using "
+            f"{DEFAULT_RATE_LIMIT_MAX_WAITS}"
+        )
+        return DEFAULT_RATE_LIMIT_MAX_WAITS
+
+
+RATE_LIMIT_MAX_WAITS = _rate_limit_max_waits()
 
 
 def _rate_limit_wait_seconds(error: Exception) -> float:
-    """Seconds until the rate limit window resets, from OpenRouter's error body."""
+    """Seconds until the rate limit resets, read from OpenRouter's error body."""
     match = re.search(r'X-RateLimit-Reset"?\s*:\s*"?(\d{10,})', str(error))
     if match:
         wait = int(match.group(1)) / 1000 - time.time() + 1
@@ -482,11 +505,21 @@ def _rate_limit_wait_seconds(error: Exception) -> float:
     return RATE_LIMIT_DEFAULT_WAIT_SECONDS
 
 
-def _completion_with_rate_limit_wait(**kwargs: Any) -> ModelResponse:
-    """Call completion, waiting out per-minute rate limits instead of failing."""
+def _completion_with_rate_limit_wait(**kwargs: Any) -> tuple[ModelResponse, float]:
+    """Call ``completion``, waiting out per-minute rate limits instead of failing.
+
+    OpenRouter can rate limit an account per minute. LiteLLM's own retries come
+    too fast to outlast the limit, and a failed call makes the runner restart the
+    whole task, so a rate-limited call waits until the limit resets and resends
+    the same request; what the model sees never changes.
+
+    Returns the response and the duration of the successful call alone, so the
+    time spent waiting is not counted as generation time.
+    """
     for attempt in range(RATE_LIMIT_MAX_WAITS + 1):
+        start_time = time.perf_counter()
         try:
-            return completion(**kwargs)
+            response = completion(**kwargs)
         except litellm.RateLimitError as e:
             if attempt == RATE_LIMIT_MAX_WAITS:
                 raise
@@ -496,6 +529,8 @@ def _completion_with_rate_limit_wait(**kwargs: Any) -> ModelResponse:
                 f"(wait {attempt + 1}/{RATE_LIMIT_MAX_WAITS})"
             )
             time.sleep(wait)
+            continue
+        return response, time.perf_counter() - start_time
     raise AssertionError("rate limit loop did not return or raise")
 
 
@@ -546,9 +581,8 @@ def _generate_once(
     }
     request_timestamp = datetime.now().isoformat()
 
-    start_time = time.perf_counter()
     try:
-        response = _completion_with_rate_limit_wait(
+        response, generation_time_seconds = _completion_with_rate_limit_wait(
             model=api_model,
             messages=litellm_messages,
             tools=tools_schema,
@@ -558,7 +592,6 @@ def _generate_once(
     except Exception as e:
         logger.error(e)
         raise e
-    generation_time_seconds = time.perf_counter() - start_time
     cost = get_response_cost(response)
     usage = get_response_usage(response)
 
@@ -593,6 +626,7 @@ def _generate_once(
         usage=usage,
         raw_data=response.to_dict(),
         generation_time_seconds=generation_time_seconds,
+        reasoning_content=get_reasoning_summary(response_choice.message),
     )
 
     # Log complete LLM call (request + response)

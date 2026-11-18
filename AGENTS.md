@@ -50,16 +50,19 @@ Always run `make check-all` and `make test` before committing.
 
 ```bash
 tau2 run --agent-llm openai/gpt-6.1-sol --user-llm openai/gpt-6.1-sol --num-trials 1 --num-tasks 5
-tau2 run --task-split-name test --num-trials 4 --max-concurrency 10 --save-to my-run
-tau2 run --save-to my-run --auto-resume          # resume an interrupted run
+tau2 run --num-trials 4 --max-concurrency 10 --save-to main/my-run
+# Resume an interrupted run: repeat the original command with --auto-resume
+tau2 run --num-trials 4 --max-concurrency 10 --save-to main/my-run --auto-resume
 tau2 run --dry-run                               # print the resolved RunConfig
-tau2 view --file data/simulations/my-run         # browse results
-tau2 evaluate-trajs data/simulations/my-run      # re-score saved runs
-tau2 review data/simulations/my-run              # LLM review of conversations
+tau2 view --file results/main/my-run             # browse results
+tau2 evaluate-trajs results/main/my-run          # re-score saved runs
+tau2 review results/main/my-run                  # LLM review of conversations
 tau2 domain airline                              # policy + tool reference
 ```
 
-Results go to `data/simulations/<save_to>/results.json` (git-ignored).
+Results go to `results/<save_to>/results.json`; `<save_to>` may be nested
+(`<experiment>/<run>`), and `tau2 view`, `evaluate-trajs` and `review` find
+nested runs under a folder. `results/` is git-ignored.
 
 ## Architecture
 
@@ -70,7 +73,7 @@ src/tau2/
 ├── orchestrator/    # Orchestrator: turn-based agent/user/environment loop
 ├── environment/     # Environment, ToolKitBase, Tool, DB base classes
 ├── domains/airline/ # data model, tools, environment, task loading
-├── evaluator/       # env (DB), action, communicate, decision-reason, NL-assertion evaluators; reviewers
+├── evaluator/       # env (DB), action, communicate, NL-assertion evaluators; reviewers
 ├── metrics/         # pass^k and run metrics
 ├── runner/          # simulation.py (layer 1), build.py (layer 2), batch.py (layer 3), checkpoint, progress
 ├── data_model/      # messages, tasks, RunConfig, SimulationRun, Results
@@ -82,14 +85,21 @@ src/tau2/
 ```
 
 Other top-level directories:
-- `data/tau2-airline/` — `db.json`, `policy.md`, `tasks.json` (50 tasks),
-  `split_tasks.json` (`base`/`train`/`test`/`scored`), `user_personas.json`,
-  `mannual_label.json` (answer key of golden decisions and reasons; see
-  Evaluation)
+- `data/airline/` — `db.json`, `policy.md`, `tasks.json` (50 tasks),
+  `split_tasks.json` (`base`, all 50 tasks), `user_personas.json`,
+  `benchmark_changes.json` (every edit to `tasks.json`, reversible)
+- `data/gold/` — `gold.json` (the gold standard: every decision of the 50
+  tasks, its conditions and explanation; load with
+  `tau2.domains.airline.gold.load_gold()`) and `policy_clauses.json` (an id for
+  every policy rule); `docs/gold_standard.md` explains it.
+  `src/tau2/domains/airline/policy_checker.py` is evaluation-only rule code
+  that reproduces every gold decision; agents must never import it.
 - `tests/` — pytest suite; `tests/mock_domain/` is a tiny test-only domain
   registered as `mock` by `tests/conftest.py`
-- `examples/agents/` — custom agent examples
-- `docs/` — getting started, evaluation, running simulations, CLI reference
+- `results/` — run outputs (`results/<save_to>/`), git-ignored
+- `docs/` — `PLAN.md` (the project plan and decision log),
+  `benchmark_changes.md` (what differs from τ²-bench's airline benchmark),
+  `gold_standard.md`, evaluation, running simulations
 
 ## Key Patterns
 
@@ -125,8 +135,11 @@ explanation clause is the project's addition: it asks the agent to tell the
 customer the decision and its policy-based reason whenever it approves, denies
 or partly approves a request. The user simulator sees the English text scaffold
 (`user/guidelines.py`) with a caller persona (`user/personas.py`, chosen by the
-task's caller gender from `user_personas.json`). Without the explanation
-clause these are tau-bench 2.0's English airline prompts byte for byte.
+task's caller gender from `user_personas.json`); the scaffold carries one
+project rule, `CANCELLATION_REASON_RULE` (a customer asked for a cancellation
+reason its instructions lack says it would prefer not to say). Without the
+project's additions these are tau-bench 2.0's English airline prompts byte for
+byte; `docs/benchmark_changes.md` lists the additions and why.
 `tests/test_domains/test_airline/test_prompts_airline.py` pins both facts with
 two digests. If you intentionally change the policy, tasks, scaffold, personas
 or clauses, update the digests and call it out: results are only comparable
@@ -137,24 +150,8 @@ across runs with identical prompts.
 `evaluate_simulation()` (`evaluator/evaluator.py`) multiplies the components in
 the task's `reward_basis` (airline: `DB` and `COMMUNICATE`). `COMMUNICATE` uses
 a semantic LLM judge by default (`--communicate-scorer substring` for the
-original substring match). The run then adds `REASON` (`evaluator_reason.py`):
-an LLM judge grades the decision and reason the agent told the customer against
-the golden labels below. `--reason-scoring gate` (default) multiplies it into
-the reward; `report` records it only; `off` skips it. `reward_info.task_reward`
-keeps the reward without `REASON`, so runs stay comparable with tau-bench. The
-judge prompt is pinned by a digest in `tests/test_evaluator/test_reason_judge.py`;
-change it only with a new `ReasonJudgeSettings.prompt_version`. Reviews (`--auto-review`, `tau2 review`) and
+original substring match). Reviews (`--auto-review`, `tau2 review`) and
 authentication classification are diagnostics and never change the reward.
-
-The answer key for the agent's decision explanations is
-`data/tau2-airline/mannual_label.json`: one entry per task with the final
-`golden_decision` and `golden_reason`, set for all 50 tasks from the three
-annotators' labels (`golden_decision_1/2/3`, `golden_reason_1/2/3`, still kept
-in each entry). `docs/golden_labels.md` records how they were set. Tasks 9, 37
-and 39 carry `excluded_from_scoring: true` with an `exclusion_reason`; leave them
-out of scoring (the `scored` split already does). Load the final labels with
-`tau2.domains.airline.golden_reasons.load_golden_reasons()`, which ignores the
-annotator fields and returns `None` for labels that are still empty.
 
 ## Testing
 
@@ -192,13 +189,12 @@ test: add airline policy tests
 - **`.env`**: never commit it. Use `.env.example` as the reference.
 - **`data/`**: the airline data defines the benchmark. Changing `tasks.json`,
   `db.json` or `policy.md` changes results; do it deliberately and document it.
+  Record every `tasks.json` edit in `data/airline/benchmark_changes.json` and
+  `docs/benchmark_changes.md` (a test fails otherwise); a scenario edit must
+  stay on one line.
 - **`config.py`**: single source of truth for defaults.
 - **`registry.py`**: new agents, users and domains must be registered to be
   usable from the CLI.
-- **Task splits**: `base` (all 50 tasks) is the default for evaluation;
-  `train` (30) / `test` (20) are for experiments that need held-out tasks.
-  `scored` (47) leaves out tasks 9, 37 and 39, whose labels or answer keys are
-  disputed (`excluded_from_scoring` in `mannual_label.json`; see
-  `docs/golden_labels.md`). Use it for evaluation runs until those are settled.
+- **Task split**: `base` (all 50 tasks) is the only split and the default.
 - **Pre-commit hook**: runs `make check-all`. Fix any issues before committing.
 - **No CI**: there are no GitHub Actions workflows; run tests locally.

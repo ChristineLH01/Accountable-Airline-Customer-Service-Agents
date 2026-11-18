@@ -30,10 +30,10 @@ AGENT_LANGUAGE_CLAUSE = (
     "and structured outputs in English exactly as specified."
 )
 
-# Project addition to the agent's policy: the agent explains every decision on
-# a customer request, so its explanations can be compared with the golden
-# reasons in data/tau2-airline/mannual_label.json. It is the only difference
-# from the tau-bench 2.0 English agent prompt.
+# Project addition to the agent's policy: the agent tells the customer the
+# decision on each request and the policy-based reason for it, so its
+# explanations can be graded against the gold reasons. It is the only
+# difference from the tau-bench 2.0 English agent prompt.
 AGENT_DECISION_EXPLANATION_CLAUSE = (
     "Whenever you decide on a user's request to book, modify, or cancel a "
     "reservation (including its flights, cabin, baggage, passengers, or "

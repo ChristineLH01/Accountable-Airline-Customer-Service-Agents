@@ -67,7 +67,7 @@ def test_get_options():
     """Test that we can get available options from the registry"""
     options = get_options()
     assert "airline" in options.domains
-    assert set(options.agents) == {"llm_agent", "llm_agent_gt", "gated_cancel_agent"}
+    assert set(options.agents) == {"llm_agent", "llm_agent_gt"}
     assert options.users == ["user_simulator"]
 
 
@@ -87,10 +87,8 @@ def test_get_tasks():
 def test_airline_task_splits():
     tasks = load_tasks("airline")
     assert len(tasks) == 50
-    train = load_tasks("airline", task_split_name="train")
-    test = load_tasks("airline", task_split_name="test")
-    assert train and test
-    assert not {t.id for t in train} & {t.id for t in test}
+    base = load_tasks("airline", task_split_name="base")
+    assert {t.id for t in base} == {t.id for t in tasks}
 
 
 def test_run_tasks_offline_with_scripted_llm(monkeypatch, base_task: Task):

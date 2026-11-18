@@ -32,7 +32,7 @@ tau2 run --agent-llm openai/gpt-6.1-sol --user-llm openai/gpt-6.1-sol --task-ids
 tau2 run --max-concurrency 8 --save-to my_run --auto-resume
 ```
 
-See `tau2 run --help` or the [CLI reference](cli-reference.md) for all
+See `tau2 run --help` for all
 options.
 
 ---
@@ -65,7 +65,7 @@ print(f"pass^k: {metrics.pass_hat_ks}")
 ```
 
 `run_domain()` loads and filters the tasks, saves to
-`data/simulations/<save_to or auto name>/results.json`, runs the batch and
+`results/<save_to or auto name>/results.json`, runs the batch and
 displays the metrics.
 
 `RunConfig` fields (defaults from [`src/tau2/config.py`](../src/tau2/config.py)):
@@ -79,7 +79,7 @@ displays the metrics.
 | Execution | `num_trials=1`, `max_steps=200`, `max_errors=10`, `timeout=None`, `enforce_communication_protocol=False`, `max_concurrency=3`, `seed=300`, `max_retries=3`, `retry_delay=1.0`, `auto_resume=False` |
 | Logging | `log_level="ERROR"`, `verbose_logs=False` |
 | Review | `auto_review=False`, `review_mode="full"`, `review_model="openai/gpt-6-luna"` |
-| Output | `save_to=None` (a directory name under `data/simulations/`) |
+| Output | `save_to=None` (a directory name under `results/`) |
 
 To score communicate-info with substring matching instead of the LLM judge:
 
@@ -204,20 +204,20 @@ print(f"Reward: {result.reward_info.reward}")
 
 ### The prompts and the τ-bench 2.0 baseline
 
-The registered builders reproduce the English airline prompts of τ-bench 2.0
-plus one agent instruction, the decision-explanation clause;
-`tests/test_domains/test_airline/test_prompts_airline.py` pins them with a
-digest and checks that they match τ-bench 2.0 once the clause is removed. Two
-pieces are added on top of the raw data, so keep them when you build instances
-yourself:
+The registered builders produce τ-bench 2.0's English airline prompts plus the
+project's additions; `tests/test_domains/test_airline/test_prompts_airline.py`
+pins them with a digest and checks that removing the additions gives back
+τ-bench 2.0's prompts exactly. Two pieces are added on top of the raw data, so
+keep them when you build instances yourself:
 
 - **Agent policy**: `agent_domain_policy(env)` returns
-  `data/tau2-airline/policy.md`, `AGENT_DECISION_EXPLANATION_CLAUSE` and
-  `AGENT_LANGUAGE_CLAUSE` (all in `tau2.runner.build`), joined by `"\n\n"`.
-  Passing `env.get_policy()` alone omits both clauses.
+  `data/airline/policy.md`, `AGENT_DECISION_EXPLANATION_CLAUSE` and
+  `AGENT_LANGUAGE_CLAUSE` (all in `tau2.runner.build`), separated by blank
+  lines. Passing `env.get_policy()` alone omits both clauses.
 - **Caller persona**: the user simulator's system prompt is the scaffold in
-  `tau2.user.guidelines` with a persona from
-  `data/tau2-airline/user_personas.json` inserted. There are two
+  `tau2.user.guidelines` (including the project's `CANCELLATION_REASON_RULE`)
+  with a persona from
+  `data/airline/user_personas.json` inserted. There are two
   personas, `mamadou_diallo` (male) and `priya_patil` (female), chosen by
   each task's caller gender; `assign_user_persona(domain, task_id, seed)`
   picks it. Each `SimulationRun` records the persona ID in `user_persona`.
@@ -273,7 +273,7 @@ results file.
 
 - **`run_domain(config)`**: load and filter tasks (applying the agent's
   registered task filter), save to
-  `data/simulations/<run_name>/results.json`, run, display metrics.
+  `results/<run_name>/results.json`, run, display metrics.
 - **`run_tasks(config, tasks, *, save_path=None, save_dir=None, evaluation_type=EvaluationType.ALL, console_display=True, results_format="json")`**:
   run every task for `config.num_trials` trials with a thread pool of
   `config.max_concurrency`, retries, checkpointing to `save_path` and
@@ -291,7 +291,7 @@ results file.
 - **`load_tasks(task_set_name, task_split_name=None, task_kwargs=None)`**:
   load tasks from the registry without filtering.
 - **`load_task_splits(task_set_name)`**: the split dictionary
-  (`base`, `train`, `test` for airline), or `None`.
+  (`base` for airline), or `None`.
 - **`get_environment_info(domain_name, include_tool_info=False, env_kwargs=None)`**:
   `EnvironmentInfo` for a domain.
 - **`get_info(config)`**: run metadata (`Info`) stored in `results.json`.

@@ -22,7 +22,7 @@ runner/
 
 ### Layer 1: `simulation.py`, execute
 
-`run_simulation(orchestrator, *, evaluation_type=EvaluationType.ALL, env_kwargs=None, communicate_scoring=None, reason_scoring=None)`
+`run_simulation(orchestrator, *, evaluation_type=EvaluationType.ALL, env_kwargs=None, communicate_scoring=None)`
 runs a fully constructed `Orchestrator`, records the policy and caller
 persona on the result, evaluates it and returns the `SimulationRun` with
 `reward_info` attached.
@@ -73,8 +73,7 @@ Batch execution with the operational concerns:
 - **Seeds**: one seed per trial, drawn from `config.seed`.
 - **Checkpointing**: results are saved after every simulation; an existing
   results file is resumed (with a prompt unless `auto_resume`). Changing the
-  communicate scorer, the reason scorer or the golden labels between runs is
-  refused.
+  communicate scorer between runs is refused.
 - **Retries**: failed simulations are retried `max_retries` times
   `retry_delay` seconds apart (`progress.run_with_retry`); after that a
   placeholder with `INFRASTRUCTURE_ERROR` is recorded.
@@ -85,7 +84,7 @@ Batch execution with the operational concerns:
 
 Entry points:
 - `run_domain(config)`: load and filter tasks, save to
-  `data/simulations/<save_to or make_run_name(config)>/results.json`, run,
+  `results/<save_to or make_run_name(config)>/results.json`, run,
   display metrics. Used by `tau2 run`.
 - `run_tasks(config, tasks, *, save_path=None, save_dir=None, evaluation_type=EvaluationType.ALL, console_display=True, results_format="json")`
 - `run_single_task(config, task, *, seed=None, evaluation_type=EvaluationType.ALL, save_dir=None, verbose_logs=False, auto_review=False, review_mode="full", review_model=None)`

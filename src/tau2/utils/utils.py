@@ -13,21 +13,22 @@ from loguru import logger
 # Optional: API keys may also come from the environment.
 load_dotenv()
 
-# Try to get data directory from environment variable first
-DATA_DIR_ENV = os.getenv("TAU2_DATA_DIR")
+SOURCE_DIR = Path(__file__).parents[3]
 
-if DATA_DIR_ENV:
-    # Use environment variable if set
-    DATA_DIR = Path(DATA_DIR_ENV)
-else:
-    # Fallback to source directory (for development)
-    SOURCE_DIR = Path(__file__).parents[3]
-    DATA_DIR = SOURCE_DIR / "data"
+# Benchmark inputs (policy, database, tasks). TAU2_DATA_DIR overrides the
+# repository's data/ directory.
+DATA_DIR_ENV = os.getenv("TAU2_DATA_DIR")
+DATA_DIR = Path(DATA_DIR_ENV) if DATA_DIR_ENV else SOURCE_DIR / "data"
+
+# Run outputs. A run saved with --save-to <name> goes to RESULTS_DIR/<name>/.
+# TAU2_RESULTS_DIR overrides the repository's results/ directory.
+RESULTS_DIR_ENV = os.getenv("TAU2_RESULTS_DIR")
+RESULTS_DIR = Path(RESULTS_DIR_ENV) if RESULTS_DIR_ENV else SOURCE_DIR / "results"
 
 
 def domain_data_dir(domain: str) -> Path:
-    """Directory holding a domain's data files, e.g. ``data/tau2-airline``."""
-    return DATA_DIR / f"tau2-{domain}"
+    """Directory holding a domain's data files, e.g. ``data/airline``."""
+    return DATA_DIR / domain
 
 
 # Check if data directory exists and is accessible

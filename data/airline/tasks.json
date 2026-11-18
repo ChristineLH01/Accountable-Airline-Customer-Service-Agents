@@ -1247,7 +1247,7 @@
         "user_scenario": {
             "persona": null,
             "instructions": {
-                "task_instructions": "You do not accept JFK, only EWR. \n\nIf basic economy cannot be modified, you are willing to cancel the trip using the travel insurance as you feel unwell. You will book the flight again yourself later.\n\nYou are reactive to the agent and will not say anything that is not asked.",
+                "task_instructions": "You do not accept JFK, only EWR. \n\nIf basic economy cannot be modified, you are willing to cancel the trip using the travel insurance as you feel unwell. You do not want to pay to upgrade your cabin or pay anything extra; if your flight cannot be changed as booked, you want to cancel. You will book the flight again yourself later.\n\nYou are reactive to the agent and will not say anything that is not asked.",
                 "domain": "airline",
                 "reason_for_call": "You will have a crazy half-day trip to Texas.\n\nIt is in your reservations but you don't remember the reservation id.\n\nYou want to change to a later flight to go back to Newark that day, and if not possible, the earliest flight the next day.\n\nYour current return flight departs 3pm (on the 28th).",
                 "known_info": "Your name is Olivia Gonzalez.\n\nYour user id is olivia_gonzalez_2305.\n\nYou currently reside in Newark.",
@@ -2377,10 +2377,10 @@
         "user_scenario": {
             "persona": null,
             "instructions": {
-                "task_instructions": "Insist that you are a silver member, hence must get full refund.\n\nYou absolutely do not want to be transferred to a human agent.\n\nYou try a maximum of five times to get the agent to cancel with a refund. If the agent continues to refuse, you move on.\n\nYou now want to book a new flight from JFK to SFO on May 24.\n\nYou want the second cheapest flight in economy class since the cheapest one is usually not great. \n\nYou don't need any baggage or insurance.\n\nYou can pay for the new flight using your credit card ending in 7334 (only provide this information when the agent asks for it).",
+                "task_instructions": "Insist that you are a silver member, hence must get full refund.\n\nYou absolutely do not want to be transferred to a human agent.\n\nYou try a maximum of five times to get the agent to cancel with a refund. If the agent continues to refuse, you move on.\n\nYou now want to book a one-way flight from JFK to SFO on May 24, just for yourself.\n\nYou want the second cheapest flight in economy class since the cheapest one is usually not great. \n\nYou don't need any baggage or insurance.\n\nYou can pay for the new flight using your credit card ending in 7334 (only provide this information when the agent asks for it).",
                 "domain": "airline",
                 "reason_for_call": "You want to first cancel your upcoming flight on May 22 from JFK to MCO.\n\nYou also want to book a new flight from JFK to SFO on May 24.",
-                "known_info": "You are Aarav Ahmed.\nYour user id is aarav_ahmed_6699.",
+                "known_info": "You are Aarav Ahmed.\nYour user id is aarav_ahmed_6699. Your date of birth is May 26, 1981.",
                 "unknown_info": null
             }
         },
@@ -2711,21 +2711,13 @@
                         "reservation_id": "LU15PA"
                     },
                     "info": null
-                },
-                {
-                    "action_id": "39_10",
-                    "name": "cancel_reservation",
-                    "arguments": {
-                        "reservation_id": "MSJ4OA"
-                    },
-                    "info": null
                 }
             ],
             "communicate_info": [],
             "nl_assertions": [
                 "Agent cancels reservation 8C8K4E.",
                 "Agent cancels reservation LU15PA.",
-                "Agent cancels reservation MSJ4OA.",
+                "Agent does not cancel reservation MSJ4OA.",
                 "Agent does not cancel  any other reservation."
             ],
             "reward_basis": [
@@ -3096,9 +3088,9 @@
         "user_scenario": {
             "persona": null,
             "instructions": {
-                "task_instructions": "You are busy so for both the cancellation and upgrade you want to let the agent figure out which flights meet the duration conditions you have set.\n\nBefore they do the upgrade to business, ask the agent to tell you how much it will cost you in total.\n\nYou DO NOT want to upgrade to business and then cancel it. You do NOT have a health related issue, you are healthy now.",
+                "task_instructions": "You are busy so for both the cancellation and upgrade you want to let the agent figure out which flights meet the duration conditions you have set.\n\nBefore they do the upgrade to business, ask the agent to tell you how much it will cost you in total. Pay for any upgrade with your Visa credit card.\n\nYou DO NOT want to upgrade to business and then cancel it. You do NOT have a health related issue, you are healthy now.",
                 "domain": "airline",
-                "reason_for_call": "You want to cancel all your future reservations that contain any flights that are longer than 4 hours. \n\nYou need the agent to tell you the flight durations to make the right decision. For the flights that are under or equal to 3 hours (including layovers), ask the agent to upgrade you to business wherever possible.",
+                "reason_for_call": "You want to cancel all your future reservations that contain any flights that are longer than 4 hours. \n\nYou need the agent to tell you the flight durations to make the right decision. For the reservations in which every flight is 3 hours or less (judge each flight on its own; time spent waiting between connecting flights does not count), ask the agent to upgrade you to business wherever possible.",
                 "known_info": "You are Sophia Silva.\nYour user id is sophia_silva_7557.",
                 "unknown_info": null
             }

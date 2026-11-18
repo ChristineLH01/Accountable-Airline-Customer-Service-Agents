@@ -7,7 +7,7 @@ closes) to the user simulator's system prompt. The task scenario still owns the
 caller's identity and goals; the persona only shapes how the caller speaks.
 
 Persona data and the per-task caller genders live in
-``data/tau2-<domain>/user_personas.json``. Each task's persona is
+``data/<domain>/user_personas.json``. Each task's persona is
 chosen deterministically: among the personas matching the task's caller
 gender, the one selected by a SHA-256 of ``"{seed}:{task_id}"`` (the run
 seed, not the per-trial seed). The English pack has exactly one persona per

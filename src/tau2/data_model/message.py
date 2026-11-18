@@ -215,6 +215,12 @@ class AssistantMessage(ParticipantMessageBase):
     """
 
     role: AssistantRole = Field(description="The role of the message sender.")
+    reasoning_content: Optional[str] = Field(
+        default=None,
+        description="The model's reasoning summary for this message, when the "
+        "provider returns one. It is recorded for analysis and never sent back "
+        "to the model.",
+    )
 
     @classmethod
     def text(

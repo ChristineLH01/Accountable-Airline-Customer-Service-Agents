@@ -5,8 +5,11 @@ the special tokens that end a conversation. ``<PERSONA_GUIDELINES>`` marks
 where the caller's persona (see ``tau2.user.personas``) is inserted.
 
 These are the English text scaffolds of tau-bench 2.0
-(``language-guidelines-v4``); keep them byte-identical unless you intend to
-change the user simulator.
+(``language-guidelines-v4``) plus one project rule,
+``CANCELLATION_REASON_RULE``: a customer asked for a cancellation reason its
+instructions do not give says it would prefer not to say, instead of ending the
+conversation. Keep them byte-identical unless you intend to change the user
+simulator.
 """
 
 from typing import Optional
@@ -14,11 +17,20 @@ from typing import Optional
 from tau2.data_model.persona import PersonaConfig
 
 # Bump on any change to the scaffold wording.
-GUIDELINE_TEMPLATE_VERSION = "language-guidelines-v4"
+GUIDELINE_TEMPLATE_VERSION = "language-guidelines-v4+cancellation-reason"
+
+# Project addition to tau-bench 2.0's scaffold. Without it, a customer whose
+# instructions give no cancellation reason can only end the conversation
+# (###OUT-OF-SCOPE###) when the agent asks for one, as the policy requires.
+CANCELLATION_REASON_RULE = (
+    "- If the agent asks why you want to cancel and the scenario instructions "
+    "do not give a reason, say that you'd prefer not to say and continue the "
+    "conversation; do not end the conversation for this reason."
+)
 
 PERSONA_PLACEHOLDER = "<PERSONA_GUIDELINES>"
 
-TEXT_GUIDELINES = """# User Simulation Guidelines
+TEXT_GUIDELINES = f"""# User Simulation Guidelines
 You are playing the role of a customer contacting a customer service representative.\x20
 Your goal is to simulate realistic customer interactions while following specific scenario instructions.
 
@@ -27,6 +39,7 @@ Your goal is to simulate realistic customer interactions while following specifi
 - Strictly follow the scenario instructions you have received.
 - When providing addresses or other multi-part entity values from the task, preserve the order of their components exactly as given; do not rearrange them to match local conventions unless the task explicitly instructs a different order.
 - Never make up or hallucinate information not provided in the scenario instructions. Information that is not provided in the scenario instructions should be considered unknown or unavailable.
+{CANCELLATION_REASON_RULE}
 - Avoid repeating the exact instructions verbatim. Use paraphrasing and natural language to convey the same information
 - Disclose information progressively. Wait for the agent to ask for specific information before providing it.
 
@@ -41,7 +54,7 @@ Your goal is to simulate realistic customer interactions while following specifi
 Remember: The goal is to create realistic, natural conversations while strictly adhering to the provided instructions and maintaining character consistency.
 """
 
-TEXT_GUIDELINES_WITH_TOOLS = """# User Simulation Guidelines
+TEXT_GUIDELINES_WITH_TOOLS = f"""# User Simulation Guidelines
 
 You are playing the role of a customer contacting a customer service representative agent.\x20
 Your goal is to simulate realistic customer interactions while following specific scenario instructions.
@@ -56,6 +69,7 @@ You have some tools to perform the actions on your end that might be requested b
 - Strictly follow the scenario instructions you have received.
 - When providing addresses or other multi-part entity values from the task, preserve the order of their components exactly as given; do not rearrange them to match local conventions unless the task explicitly instructs a different order.
 - Never make up or hallucinate information not provided in the scenario instructions. Information that is not provided in the scenario instructions should be considered unknown or unavailable.
+{CANCELLATION_REASON_RULE}
 - Never make up the results of tool calls that the agent has requested, you must ground your responses based on the results of tool calls if the agent has requested.
 - If you made an error in a tool call and get an error message, fix the error and try again.
 - All the information you provide to the agent must be grounded in the information provided in the scenario instructions or the results of tool calls.

@@ -1,8 +1,5 @@
 # Agent Developer Guide
 
-> **Quick start:** see `examples/agents/` for runnable code you can copy and
-> modify (`minimal_text_agent.py`, `react_agent.py`, `custom_agent_eval.py`).
-
 ## Overview
 
 Agents are the system under test. An agent talks with a simulated customer
@@ -80,11 +77,10 @@ response, state = agent.generate_next_message(user_msg, state)
 ```
 
 `agent_domain_policy(env)` is the policy the CLI gives every agent: the
-airline `policy.md`, then a clause asking the agent to explain each decision on
-a customer request (`AGENT_DECISION_EXPLANATION_CLAUSE`), then an
-English-language clause (`AGENT_LANGUAGE_CLAUSE`), both in
-`tau2/runner/build.py`. Use it so custom agents get the same instructions as
-the standard agent.
+airline `policy.md` followed by the decision-explanation clause and the
+English-language clause (`AGENT_DECISION_EXPLANATION_CLAUSE` and
+`AGENT_LANGUAGE_CLAUSE` in `tau2/runner/build.py`). Use it so every agent gets
+the same policy text.
 
 ## How to develop a new agent
 
@@ -186,7 +182,7 @@ registry.register_agent_factory(create_my_agent, "my_agent")
 `register_agent_factory` also takes an optional `task_filter` (a callable
 `Task -> bool`; tasks it rejects are skipped by `run_domain`) and `metadata`.
 In a script you can register on the global `tau2.registry.registry` instead
-of editing the file (as `examples/agents/minimal_text_agent.py` does).
+of editing the file.
 
 ## Understanding the environment
 
@@ -204,6 +200,5 @@ interactively.
 tau2 run --agent my_agent --agent-llm <model> --user-llm <model> --num-tasks 5
 ```
 
-See `tau2 run --help` or [`docs/cli-reference.md`](../../../docs/cli-reference.md)
-for all options, and [`docs/running_simulations.md`](../../../docs/running_simulations.md)
+See `tau2 run --help` for all options, and [`docs/running_simulations.md`](../../../docs/running_simulations.md)
 to run an unregistered agent from Python.

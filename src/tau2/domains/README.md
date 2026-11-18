@@ -7,7 +7,7 @@ policy for the agent and a set of tasks.
 
 | Domain | Where | Description |
 |--------|-------|-------------|
-| `airline` | `src/tau2/domains/airline/`, `data/tau2-airline/` | Flight booking, changes, cancellations, baggage and compensation. The only shipped domain: 50 tasks. |
+| `airline` | `src/tau2/domains/airline/`, `data/airline/` | Flight booking, changes, cancellations, baggage and compensation. The only shipped domain: 50 tasks. |
 | `mock` | `tests/mock_domain/` (test-only) | Small task-management domain with agent and user tools, used by the test suite. Registered by `tests/conftest.py`; not available from the `tau2` CLI. |
 
 ## Domain structure
@@ -35,11 +35,11 @@ Each domain package has:
 
 | File | Contents |
 |------|----------|
-| `data/tau2-airline/db.json` | Users, reservations and flights (`FlightDB`) |
-| `data/tau2-airline/policy.md` | The agent policy |
-| `data/tau2-airline/tasks.json` | 50 tasks, all with `reward_basis` `[DB, COMMUNICATE]` |
-| `data/tau2-airline/split_tasks.json` | Splits `base` (all 50, the default), `train` (30) and `test` (20) |
-| `data/tau2-airline/user_personas.json` | The two caller personas and each task's caller gender (see `tau2/user/personas.py`) |
+| `data/airline/db.json` | Users, reservations and flights (`FlightDB`) |
+| `data/airline/policy.md` | The agent policy |
+| `data/airline/tasks.json` | 50 tasks, all with `reward_basis` `[DB, COMMUNICATE]` |
+| `data/airline/split_tasks.json` | Split `base` (all 50 tasks, the default) |
+| `data/airline/user_personas.json` | The two caller personas and each task's caller gender (see `tau2/user/personas.py`) |
 
 `tau2 domain airline` prints the policy and a table of the 14 agent tools.
 
@@ -56,7 +56,7 @@ which no airline task uses). See
 ## Adding a domain
 
 1. Create `src/tau2/domains/<name>/` with the files above, and put its data in
-   `data/tau2-<name>/`: `tasks.json`, `split_tasks.json` (at least a
+   `data/<name>/`: `tasks.json`, `split_tasks.json` (at least a
    `base` split; the file name is `split_<tasks file stem>.json`),
    `policy.md` and the database file.
 2. Register it in `src/tau2/registry.py`:
@@ -81,9 +81,9 @@ which no airline task uses). See
 3. Add tests under `tests/test_domains/test_<name>/`.
 
 The agent's policy is the domain policy followed by
-`AGENT_DECISION_EXPLANATION_CLAUSE` and `AGENT_LANGUAGE_CLAUSE`
-(`tau2/runner/build.py`). A domain without a
-`data/tau2-<name>/user_personas.json` runs its user simulator without a
+`AGENT_DECISION_EXPLANATION_CLAUSE` and `AGENT_LANGUAGE_CLAUSE`, separated by
+blank lines (`agent_domain_policy` in `tau2/runner/build.py`). A domain without a
+`data/<name>/user_personas.json` runs its user simulator without a
 caller persona.
 
 ## Tests
@@ -92,8 +92,9 @@ Domain tests live in `tests/test_domains/test_<domain_name>/`:
 
 - `test_tools_airline.py`: the airline tools, called through
   `environment.get_response(ToolCall(...))`.
-- `test_prompts_airline.py`: pins the agent and user-simulator prompts to
-  those of τ-bench 2.0.
+- `test_prompts_airline.py`: pins the agent and user-simulator prompts as they
+  are sent, and checks that removing the project's additions gives back
+  τ-bench 2.0's prompts.
 
 ```sh
 uv run pytest tests/test_domains/test_airline

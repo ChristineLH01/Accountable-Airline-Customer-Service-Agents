@@ -53,6 +53,7 @@ from tau2.evaluator.review_llm_judge_user_only import UserOnlyReviewer
 from tau2.evaluator.reviewer import ReviewMode, review_simulation
 from tau2.metrics.agent_metrics import compute_metrics
 from tau2.utils.display import ConsoleDisplay, MarkdownDisplay
+from tau2.utils.io_utils import find_run_dirs
 
 # =============================================================================
 # Data Models for Review Output
@@ -1029,7 +1030,7 @@ Examples:
   python -m tau2.scripts.review_conversation run results.json
 
   # Review all results.json files in a directory
-  python -m tau2.scripts.review_conversation run data/simulations/
+  python -m tau2.scripts.review_conversation run results/
 
   # User simulator only review
   python -m tau2.scripts.review_conversation run results.json --mode user
@@ -1143,19 +1144,8 @@ def find_results_files(path: Path) -> list[Path]:
     if path.is_file():
         return [path]
 
-    results_files = []
-    # Look for results.json in immediate subdirectories (typical tau2 structure)
-    for subdir in sorted(path.iterdir()):
-        if subdir.is_dir():
-            results_file = subdir / "results.json"
-            if results_file.exists():
-                results_files.append(results_file)
-
-    # If no results found in subdirs, check if results.json is directly in the path
-    if not results_files:
-        direct_results = path / "results.json"
-        if direct_results.exists():
-            results_files.append(direct_results)
+    # The path itself, or every (possibly nested) run directory under it.
+    results_files = [run_dir / "results.json" for run_dir in find_run_dirs(path)]
 
     return results_files
 

@@ -21,7 +21,8 @@ from tau2.data_model.simulation import (
 from tau2.data_model.tasks import Task, TaskIssue, TaskIssueStatus
 from tau2.metrics.agent_metrics import compute_metrics, is_successful
 from tau2.utils.display import ConsoleDisplay
-from tau2.utils.utils import DATA_DIR, domain_data_dir
+from tau2.utils.io_utils import find_run_dirs
+from tau2.utils.utils import RESULTS_DIR, domain_data_dir
 
 
 def get_available_simulations(sim_dir: Optional[Path] = None):
@@ -30,24 +31,20 @@ def get_available_simulations(sim_dir: Optional[Path] = None):
     Prefers results_reviewed.json (with embedded reviews) over results.json.
     """
     if sim_dir is None:
-        sim_dir = Path(DATA_DIR) / "simulations"
+        sim_dir = RESULTS_DIR
 
     if not sim_dir.exists():
         return []
 
-    # Look for results files in subdirectories
-    # Prefer results_reviewed.json (with reviews) over results.json
+    # Runs may be nested (results/<experiment>/<run>/). Prefer
+    # results_reviewed.json (with reviews) over results.json.
     sim_files = []
-    for subdir in sim_dir.iterdir():
-        if subdir.is_dir():
-            reviewed_file = subdir / "results_reviewed.json"
-            results_file = subdir / "results.json"
-            if reviewed_file.exists():
-                sim_files.append(reviewed_file)
-            elif results_file.exists():
-                sim_files.append(results_file)
-
-    return sorted(sim_files)
+    for run_dir in find_run_dirs(sim_dir):
+        reviewed_file = run_dir / "results_reviewed.json"
+        sim_files.append(
+            reviewed_file if reviewed_file.exists() else run_dir / "results.json"
+        )
+    return sim_files
 
 
 def display_simulation_list(
@@ -326,7 +323,11 @@ def display_available_files(files):
     """Display a numbered list of available simulation files."""
     ConsoleDisplay.console.print("\n[bold blue]Available Simulation Files:[/]")
     for i, file in enumerate(files, 1):
-        dir_name = file.name if file.is_dir() else file.parent.name
+        run_dir = file if file.is_dir() else file.parent
+        try:
+            dir_name = str(run_dir.resolve().relative_to(RESULTS_DIR.resolve()))
+        except ValueError:
+            dir_name = run_dir.name
         ConsoleDisplay.console.print(f"[cyan]{i}.[/] {dir_name}")
 
 
@@ -379,7 +380,7 @@ def find_simulation_by_task_id_and_trial(results, task_id, trial):
 
 def get_notes_directories() -> list[Path]:
     """Get list of existing notes directories."""
-    notes_base = Path(DATA_DIR) / "notes"
+    notes_base = RESULTS_DIR / "notes"
     if not notes_base.exists():
         return []
     return sorted([d for d in notes_base.iterdir() if d.is_dir()])
@@ -392,7 +393,7 @@ def prompt_for_notes_directory() -> Optional[Path]:
     Returns:
         Path to the selected/created notes directory, or None if cancelled.
     """
-    notes_base = Path(DATA_DIR) / "notes"
+    notes_base = RESULTS_DIR / "notes"
     existing_dirs = get_notes_directories()
 
     ConsoleDisplay.console.print("\n[bold blue]Select Notes Directory[/]")
@@ -816,7 +817,7 @@ def main(
         sim_files = [sim_file_path]
 
     if not sim_files:
-        dir_path = sim_dir if sim_dir else f"{DATA_DIR}/simulations"
+        dir_path = sim_dir if sim_dir else str(RESULTS_DIR)
         ConsoleDisplay.console.print(f"[red]No simulation files found in {dir_path}[/]")
         return
 

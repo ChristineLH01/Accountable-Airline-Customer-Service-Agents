@@ -41,12 +41,6 @@ DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
 DEFAULT_LLM_NL_ASSERTIONS = DEFAULT_LLM_JUDGE
 DEFAULT_LLM_NL_ASSERTIONS_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
 
-# Decision-reason judge (--reason-scoring): grades the decision and the
-# policy-based reason the agent told the customer against the golden labels in
-# data/tau2-airline/mannual_label.json.
-DEFAULT_LLM_REASON_JUDGE = DEFAULT_LLM_JUDGE
-DEFAULT_LLM_REASON_JUDGE_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
-
 # Post-hoc conversation review (--auto-review, `tau2 review`); never affects reward.
 DEFAULT_LLM_REVIEW = DEFAULT_LLM_JUDGE
 DEFAULT_LLM_REVIEW_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
@@ -64,6 +58,13 @@ DEFAULT_LLM_LOG_MODE = "latest"  # Options: "all", "latest"
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_RETRY_ATTEMPTS = 3
 DEFAULT_RETRY_MIN_WAIT = 1.0  # seconds
+
+# OpenRouter per-minute rate limits: a rate-limited call waits until the limit
+# resets and sends the same request again, up to this many times
+# (TAU2_RATE_LIMIT_MAX_WAITS overrides it; 0 turns waiting off).
+DEFAULT_RATE_LIMIT_MAX_WAITS = 10
+RATE_LIMIT_DEFAULT_WAIT_SECONDS = 30.0  # when the error has no reset time
+RATE_LIMIT_MAX_WAIT_SECONDS = 120.0  # longest single wait
 
 # LiteLLM cache
 LLM_CACHE_ENABLED = False

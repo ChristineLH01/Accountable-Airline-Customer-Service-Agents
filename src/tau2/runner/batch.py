@@ -43,7 +43,7 @@ from tau2.user.guidelines import render_persona_guidelines, simulation_guideline
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import llm_log_mode, set_llm_log_dir, set_llm_log_mode
-from tau2.utils.utils import DATA_DIR
+from tau2.utils.utils import RESULTS_DIR
 
 # Context variable to track current simulation_id for log filtering
 # This ensures task-specific log handlers only receive their own messages
@@ -268,7 +268,6 @@ def run_single_task(
             orchestrator,
             evaluation_type=evaluation_type,
             communicate_scoring=config.communicate_scoring,
-            reason_scoring=config.reason_scoring,
         )
 
         # Side effects
@@ -664,11 +663,12 @@ def _load_run_tasks(config: RunConfig) -> list[Task]:
 def run_save_paths(config: RunConfig) -> tuple[str, Path, Path]:
     """(run_name, save_dir, save_path) for a config.
 
-    ``save_to`` names a directory under ``data/simulations/``; an absolute
-    path is used as is.
+    ``save_to`` names a directory under ``results/`` (it may contain
+    subdirectories, e.g. ``main/B-luna_all50_t3``); an absolute path is used
+    as is.
     """
     run_name = config.save_to or make_run_name(config)
-    save_dir = DATA_DIR / "simulations" / run_name
+    save_dir = RESULTS_DIR / run_name
     save_path = save_dir / "results.json"
     return run_name, save_dir, save_path
 

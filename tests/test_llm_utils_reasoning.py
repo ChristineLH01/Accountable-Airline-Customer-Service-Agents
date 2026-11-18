@@ -153,3 +153,45 @@ def test_openrouter_request_body(monkeypatch, messages):
     assert sent["body"]["seed"] == 3
     assert reply.content == "hi"
     assert reply.cost == pytest.approx(0.000123)
+
+
+@pytest.mark.parametrize(
+    "message,expected",
+    [
+        (
+            SimpleNamespace(reasoning_content="**Checking** the booking date"),
+            "**Checking** the booking date",
+        ),
+        (
+            SimpleNamespace(
+                reasoning_content=None,
+                provider_specific_fields={"reasoning": "From the provider fields"},
+            ),
+            "From the provider fields",
+        ),
+        (SimpleNamespace(reasoning_content="  "), None),
+        (SimpleNamespace(content="no reasoning returned"), None),
+    ],
+)
+def test_reasoning_summary_is_read_from_the_response(message, expected):
+    assert llm_utils.get_reasoning_summary(message) == expected
+
+
+def test_reasoning_summary_is_recorded_but_not_sent_back(monkeypatch, messages):
+    sent: list = []
+
+    def fake_completion(**kwargs):
+        sent.append(kwargs["messages"])
+        response = _fake_response()
+        response.choices[0].message.reasoning_content = "Booked 3 days ago."
+        return response
+
+    monkeypatch.setattr(llm_utils, "completion", fake_completion)
+    monkeypatch.setattr(llm_utils, "get_response_cost", lambda response: 0.0)
+    monkeypatch.setattr(llm_utils, "_write_llm_log", lambda *args, **kwargs: None)
+
+    reply = llm_utils.generate(model="openai/gpt-6-luna", messages=messages)
+    assert reply.reasoning_content == "Booked 3 days ago."
+
+    llm_utils.generate(model="openai/gpt-6-luna", messages=messages + [reply])
+    assert "Booked 3 days ago." not in str(sent[-1])

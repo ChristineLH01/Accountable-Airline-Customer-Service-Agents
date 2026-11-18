@@ -9,12 +9,10 @@ dumps/
 dump.rdb
 *.rdg
 logs/
-data/simulations/*
-data/exp/
-data/datasets/
-data/models/
-data/analyses/
-data/annotations/
+# Run outputs stay local; runs published with the project are added explicitly
+results/
+# Course deliverables are written locally and never pushed
+milestones_reports/
 .ruff_cache
 
 # Byte-compiled / optimized / DLL files
@@ -195,7 +193,6 @@ cython_debug/
 *.arrow
 cache-*.arrow
 data-*-of-*.arrow
-data/simulations/.credentials/
 
 # LaTeX build artifacts
 *.aux
