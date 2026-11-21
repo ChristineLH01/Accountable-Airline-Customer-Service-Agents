@@ -53,6 +53,10 @@ def find_run_dirs(root: str | Path) -> list[Path]:
     (``artifacts/``, ``simulations/``, ``notes/``).
     """
     root = Path(root)
+    if root.is_file():
+        return [root.parent] if root.name == "results.json" else []
+    if not root.is_dir():
+        return []
     if (root / "results.json").is_file():
         return [root]
     runs: list[Path] = []

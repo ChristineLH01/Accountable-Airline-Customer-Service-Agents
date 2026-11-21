@@ -1,8 +1,8 @@
 """
 Layer 3: Batch runner.
 
-Orchestrates batch execution with concurrency, checkpointing, retries,
-logging, and optional side effects (auto-review).
+Orchestrates batch execution with concurrency, checkpointing, retries and
+logging.
 
 Uses Layer 2 (build) to construct instances and Layer 1 (simulation) to
 execute them.
@@ -22,13 +22,11 @@ from typing import Callable, Optional
 
 from loguru import logger
 
-from tau2.data_model.persona import PersonaConfig
 from tau2.data_model.simulation import (
     Info,
     Results,
     RunConfig,
     SimulationRun,
-    UserInfo,
 )
 from tau2.data_model.tasks import Task
 from tau2.evaluator.evaluator import EvaluationType
@@ -39,7 +37,6 @@ from tau2.runner.checkpoint import create_checkpoint_fns, try_resume
 from tau2.runner.helpers import get_info, make_run_name, select_run_tasks
 from tau2.runner.progress import StatusMonitor, run_with_retry
 from tau2.runner.simulation import run_simulation
-from tau2.user.guidelines import render_persona_guidelines, simulation_guidelines
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import llm_log_mode, set_llm_log_dir, set_llm_log_mode
@@ -50,80 +47,6 @@ from tau2.utils.utils import RESULTS_DIR
 _current_simulation_id: ContextVar[Optional[str]] = ContextVar(
     "_current_simulation_id", default=None
 )
-
-
-# =============================================================================
-# Side-effect helpers
-# =============================================================================
-
-
-def review_user_info(
-    user: str,
-    llm_user: Optional[str],
-    llm_args_user: Optional[dict],
-    persona_config: Optional[PersonaConfig],
-    *,
-    use_tools: bool,
-) -> UserInfo:
-    """The caller's guidelines and persona, as the reviewer needs them.
-
-    Reviewers consume the rendered guidelines (with the persona block) and do
-    not render the persona themselves.
-    """
-    guidelines = simulation_guidelines(use_tools=use_tools)
-    if persona_config is not None:
-        guidelines = render_persona_guidelines(guidelines, persona_config)
-    return UserInfo(
-        implementation=user,
-        llm=llm_user,
-        llm_args=llm_args_user,
-        global_simulation_guidelines=guidelines,
-        persona_config=persona_config,
-    )
-
-
-def run_auto_review(
-    simulation: SimulationRun,
-    task: Task,
-    review_mode: str,
-    review_model: str,
-    user_info: UserInfo,
-    policy: str,
-) -> None:
-    """Run LLM conversation review on a simulation and attach results.
-
-    Args:
-        simulation: The completed simulation to review.
-        task: The task specification.
-        review_mode: "full" (agent+user) or "user" (user only).
-        review_model: LLM model to use for review and auth classification.
-        user_info: The caller's guidelines and persona used in the run.
-        policy: Environment policy string.
-    """
-    from tau2.evaluator.reviewer import ReviewMode, review_simulation
-
-    review_mode_enum = ReviewMode.FULL if review_mode == "full" else ReviewMode.USER
-
-    logger.info(f"Starting review for task {task.id} (mode: {review_mode})...")
-
-    review_result, auth_result = review_simulation(
-        simulation=simulation,
-        task=task,
-        mode=review_mode_enum,
-        user_info=user_info,
-        policy=policy,
-        review_model=review_model,
-    )
-
-    if review_mode == "full":
-        simulation.review = review_result
-        simulation.auth_classification = auth_result
-    else:
-        simulation.user_only_review = review_result
-
-    logger.info(
-        f"Review completed for task {task.id}: has_errors={review_result.has_errors}"
-    )
 
 
 # =============================================================================
@@ -220,18 +143,14 @@ def run_single_task(
     evaluation_type: EvaluationType = EvaluationType.ALL,
     save_dir: Optional[Path] = None,
     verbose_logs: bool = False,
-    auto_review: bool = False,
-    review_mode: str = "full",
-    review_model: Optional[str] = None,
 ) -> SimulationRun:
-    """Run a single task simulation with logging and optional auto-review.
+    """Run a single task simulation with logging.
 
     This is the Layer 3 per-task function. It:
     1. Sets up per-task logging.
     2. Builds an orchestrator via Layer 2 (build_orchestrator).
     3. Runs the simulation via Layer 1 (run_simulation).
-    4. Optionally runs auto-review.
-    5. Cleans up logging.
+    4. Cleans up logging.
 
     Args:
         config: The run configuration.
@@ -240,9 +159,6 @@ def run_single_task(
         evaluation_type: Evaluation type to use.
         save_dir: Directory for saving per-task logs.
         verbose_logs: Enable per-task log files.
-        auto_review: Run LLM conversation review after simulation.
-        review_mode: Review mode ("full" or "user").
-        review_model: LLM model to use for review and auth classification.
 
     Returns:
         The completed SimulationRun with reward_info attached.
@@ -269,23 +185,6 @@ def run_single_task(
             evaluation_type=evaluation_type,
             communicate_scoring=config.communicate_scoring,
         )
-
-        # Side effects
-        if auto_review:
-            run_auto_review(
-                simulation=simulation,
-                task=task,
-                review_mode=review_mode,
-                review_model=review_model or config.review_model,
-                user_info=review_user_info(
-                    config.user,
-                    config.llm_user,
-                    config.llm_args_user,
-                    getattr(orchestrator.user, "persona_config", None),
-                    use_tools=orchestrator.user.tools is not None,
-                ),
-                policy=orchestrator.environment.get_policy(),
-            )
 
         logger.info(
             f"FINISHED SIMULATION: Domain: {config.domain}, Task: {task.id}, "
@@ -358,9 +257,6 @@ def run_unit(
             evaluation_type=ctx.evaluation_type,
             save_dir=save_dir,
             verbose_logs=config.verbose_logs,
-            auto_review=config.auto_review,
-            review_mode=config.review_mode,
-            review_model=config.review_model,
         )
 
     try:

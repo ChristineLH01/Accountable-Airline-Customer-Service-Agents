@@ -5,6 +5,8 @@
 Agents are the system under test. An agent talks with a simulated customer
 and calls the airline tools to resolve the customer's request while following
 the airline policy. The evaluator then scores the simulation (see
+[`docs/tau2_reward.md`](../../../docs/tau2_reward.md)), and `tau2 assess`
+assesses it against the gold standard (see
 [`docs/evaluation.md`](../../../docs/evaluation.md)).
 
 Communication is turn-based (half-duplex): the agent receives one message,

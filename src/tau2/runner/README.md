@@ -29,7 +29,7 @@ persona on the result, evaluates it and returns the `SimulationRun` with
 
 - **No registry dependency**: everything is in the orchestrator.
 - **No config**: no `RunConfig` needed.
-- **No side effects**: no logging setup, file saving or review.
+- **No side effects**: no logging setup or file saving.
 
 ```python
 from tau2.runner import run_simulation
@@ -79,7 +79,7 @@ Batch execution with the operational concerns:
   placeholder with `INFRASTRUCTURE_ERROR` is recorded.
 - **Status monitoring**: progress printed every 30 s (`progress.StatusMonitor`).
 - **Side effects**: per-task logs and LLM debug logs with `verbose_logs`
-  (under `<save_dir>/artifacts/`), and optional auto-review.
+  (under `<save_dir>/artifacts/`).
 - **Ctrl+C**: cancels pending simulations; completed ones are already on disk.
 
 Entry points:
@@ -87,7 +87,7 @@ Entry points:
   `results/<save_to or make_run_name(config)>/results.json`, run,
   display metrics. Used by `tau2 run`.
 - `run_tasks(config, tasks, *, save_path=None, save_dir=None, evaluation_type=EvaluationType.ALL, console_display=True, results_format="json")`
-- `run_single_task(config, task, *, seed=None, evaluation_type=EvaluationType.ALL, save_dir=None, verbose_logs=False, auto_review=False, review_mode="full", review_model=None)`
+- `run_single_task(config, task, *, seed=None, evaluation_type=EvaluationType.ALL, save_dir=None, verbose_logs=False)`
 
 ```python
 from tau2 import RunConfig

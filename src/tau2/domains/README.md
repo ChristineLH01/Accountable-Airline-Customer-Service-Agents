@@ -51,7 +51,7 @@ Each entry in `tasks.json` is a `Task` (see
 reference trajectory used to derive the target DB end state, not a per-call
 requirement on the agent (unless `RewardType.ACTION` is in `reward_basis`,
 which no airline task uses). See
-[`docs/evaluation.md`](../../../docs/evaluation.md) for the full breakdown.
+[`docs/tau2_reward.md`](../../../docs/tau2_reward.md) for the full breakdown.
 
 ## Adding a domain
 

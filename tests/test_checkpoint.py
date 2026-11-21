@@ -1,10 +1,14 @@
 """Tests for checkpoint save/resume logic."""
 
+import hashlib
 import json
 import multiprocessing
 
+import pytest
+
 from tau2.data_model.simulation import (
     Info,
+    PromptInfo,
     Results,
     SimulationRun,
     TerminationReason,
@@ -298,3 +302,60 @@ class TestCheckpointReplacer:
 
         assert len(on_disk["simulations"]) == 1
         assert on_disk["simulations"][0]["termination_reason"] == "user_stop"
+
+
+class TestTryResumePrompts:
+    """A resume continues only with the prompts the run started with."""
+
+    def _save(self, tmp_path, info: Info, tasks: list[Task]):
+        save_path = tmp_path / "results.json"
+        Results(info=info, tasks=tasks, simulations=[_make_sim("t0")]).save(save_path)
+        return save_path
+
+    def test_changed_prompts_refuse_resume_even_with_auto_resume(self, tmp_path):
+        tasks = [_make_task("t0")]
+        previous = _make_info()
+        previous.prompts = _prompts("policy v1")
+        save_path = self._save(tmp_path, previous, tasks)
+        current = _make_info()
+        current.prompts = _prompts("policy v2")
+        with pytest.raises(ValueError, match="agent_policy_sha256"):
+            try_resume(
+                save_path,
+                Results(info=current, tasks=tasks, simulations=[]),
+                tasks,
+                num_trials=1,
+                auto_resume=True,
+            )
+
+    def test_same_prompts_resume(self, tmp_path):
+        tasks = [_make_task("t0")]
+        info = _make_info()
+        info.prompts = _prompts("policy v1")
+        save_path = self._save(tmp_path, info, tasks)
+        _, done_runs, _ = try_resume(
+            save_path,
+            Results(info=info, tasks=tasks, simulations=[]),
+            tasks,
+            num_trials=1,
+            auto_resume=True,
+        )
+        assert {task_id for _, task_id, _ in done_runs} == {"t0"}
+
+    def test_runs_record_the_agent_policy_with_the_project_clauses(self):
+        from tau2.runner.build import AGENT_DECISION_EXPLANATION_CLAUSE
+        from tau2.runner.helpers import get_prompt_info
+        from tau2.user.guidelines import GUIDELINE_TEMPLATE_VERSION
+
+        prompts = get_prompt_info("airline")
+        assert AGENT_DECISION_EXPLANATION_CLAUSE in prompts.agent_policy
+        assert prompts.user_guidelines_version == GUIDELINE_TEMPLATE_VERSION
+
+
+def _prompts(policy: str) -> PromptInfo:
+    return PromptInfo(
+        agent_policy=policy,
+        agent_policy_sha256=hashlib.sha256(policy.encode()).hexdigest(),
+        user_guidelines_version="v",
+        user_guidelines_sha256="s",
+    )

@@ -74,6 +74,11 @@ class Condition(_Strict):
 class Action(_Strict):
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
+    any_payment_method: bool = Field(
+        default=False,
+        description="The payment method may be any one in the customer's "
+        "profile (the args name one of them).",
+    )
 
 
 ActionSpec = Union[Action, list[Action]]

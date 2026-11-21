@@ -46,7 +46,7 @@ An empty message (no text, no tool calls) always raises `ValueError` from
 `message.validate()`. Step, error and timeout limits are not checked while a
 tool call is pending.
 Only `USER_STOP` and `AGENT_STOP` are scored; any other reason gives reward 0
-(see `docs/evaluation.md`).
+(see `docs/tau2_reward.md`).
 
 ## Usage
 

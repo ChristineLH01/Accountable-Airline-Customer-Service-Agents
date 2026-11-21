@@ -12,7 +12,7 @@ The runner is organized into three layers:
 |-------|--------|---------|
 | **Layer 1** | `tau2.runner.simulation` | Execute a pre-built `Orchestrator` and evaluate it. No registry, no config. |
 | **Layer 2** | `tau2.runner.build` | Build the environment, agent, user and orchestrator from registered names or a `RunConfig`. |
-| **Layer 3** | `tau2.runner.batch` | Batch execution with concurrency, checkpointing, retries, logging and optional auto-review. |
+| **Layer 3** | `tau2.runner.batch` | Batch execution with concurrency, checkpointing, retries and logging. |
 
 Each layer builds on the one below it; you can enter at any level. Everything
 is also importable from `tau2.run` and `tau2.runner`.
@@ -75,10 +75,9 @@ displays the metrics.
 | Tasks | `domain="airline"`, `task_set_name=None` (the domain's task set), `task_split_name="base"`, `task_ids=None`, `num_tasks=None` |
 | Agent | `agent="llm_agent"`, `llm_agent="openai/gpt-6.1-sol"`, `llm_args_agent={"reasoning_effort": "medium"}` |
 | User simulator | `user="user_simulator"`, `llm_user="openai/gpt-6.1-sol"`, `llm_args_user={"reasoning_effort": "low"}` |
-| Scoring | `communicate_scoring=CommunicateScoring()` (semantic judge; see [evaluation](evaluation.md#communication-checks)) |
+| Scoring | `communicate_scoring=CommunicateScoring()` (semantic judge; see [τ²-bench's reward](tau2_reward.md#communication-checks)) |
 | Execution | `num_trials=1`, `max_steps=200`, `max_errors=10`, `timeout=None`, `enforce_communication_protocol=False`, `max_concurrency=3`, `seed=300`, `max_retries=3`, `retry_delay=1.0`, `auto_resume=False` |
 | Logging | `log_level="ERROR"`, `verbose_logs=False` |
-| Review | `auto_review=False`, `review_mode="full"`, `review_model="openai/gpt-6-luna"` |
 | Output | `save_to=None` (a directory name under `results/`) |
 
 To score communicate-info with substring matching instead of the LLM judge:
@@ -279,8 +278,8 @@ results file.
   `config.max_concurrency`, retries, checkpointing to `save_path` and
   resume. `results_format` (`"json"` or `"dir"`) applies to new results
   files. Returns `Results`.
-- **`run_single_task(config, task, *, seed=None, evaluation_type=EvaluationType.ALL, save_dir=None, verbose_logs=False, auto_review=False, review_mode="full", review_model=None)`**:
-  one simulation with per-task logging and optional auto-review.
+- **`run_single_task(config, task, *, seed=None, evaluation_type=EvaluationType.ALL, save_dir=None, verbose_logs=False)`**:
+  one simulation with per-task logging.
 
 ### Helpers
 

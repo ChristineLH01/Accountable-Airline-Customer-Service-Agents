@@ -143,6 +143,20 @@ class TestRegradingOptions:
         )
         assert captured[0]["task"].evaluation_criteria != EvaluationCriteria()
 
+    def test_fresh_tasks_keep_the_scenario_the_run_used(self, monkeypatch):
+        """Only the answer key is refreshed: the conversation was run with the
+        embedded scenario, and later checks must still see that one."""
+        embedded_task = get_tasks("mock", task_ids=["create_task_1"])[0]
+        embedded_task = embedded_task.model_copy(deep=True)
+        embedded_task.user_scenario.instructions = "an older scenario"
+        results = Results(
+            info=_make_info(),
+            tasks=[embedded_task],
+            simulations=[_make_sim(embedded_task.id)],
+        )
+        captured = self._capture_eval_kwargs(monkeypatch, results, fresh_tasks=True)
+        assert captured[0]["task"].user_scenario.instructions == "an older scenario"
+
     def test_embedded_tasks_used_by_default(self, monkeypatch):
         embedded_task = get_tasks("mock", task_ids=["create_task_1"])[0]
         embedded_task = embedded_task.model_copy(deep=True)

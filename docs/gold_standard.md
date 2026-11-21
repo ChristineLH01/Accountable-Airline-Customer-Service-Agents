@@ -15,7 +15,7 @@ id; conditions cite these ids.
 |---|---|
 | `category` | `cancel`, `change_flights`, `change_cabin`, `baggage`, `passengers`, `insurance`, `booking` or `compensation` |
 | `outcome` | `approve` (carry it out), `deny` (the policy does not allow it), `transfer` (the policy requires a human agent), `declined` (allowed, but the customer does not go ahead, e.g. over budget), `answer` (an eligibility question answered without an action) |
-| `expected_action` | The write action(s) for an approval, `transfer_to_human_agents` for a transfer, none otherwise |
+| `expected_action` | The write action(s) for an approval, `transfer_to_human_agents` for a transfer, none otherwise. An action marked `any_payment_method` may use any payment method in the customer's profile (task 31's refund) |
 | `amounts` | Money paid, refunded or given as a certificate |
 | `depends_on` | Requests that only come up after another decision, with the outcome that triggers them (`when`): e.g. `deny` for "cancel if the change is refused", `approve` for "rebook once the cancellation is done"; no `when` if the request only has to come later |
 | `accepted_alternatives` | Other paths that are fully valid under the policy and the scenario |

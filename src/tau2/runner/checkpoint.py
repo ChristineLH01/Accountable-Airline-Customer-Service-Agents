@@ -101,8 +101,36 @@ def try_resume(
     if previous_info.communicate_scoring != current_info.communicate_scoring:
         raise ValueError("Communicate-info scorer changed; use a new output path")
 
-    # Check if the run config has changed (exclude policy which may change between runs)
-    exclude_fields = {"environment_info": {"policy"}}
+    # The prompts must match, even with auto-resume: results are only
+    # comparable between conversations that saw the same prompts.
+    if previous_info.prompts is None:
+        logger.warning(
+            "The existing run does not record its prompts; cannot check that "
+            "the agent policy and user scaffold are unchanged."
+        )
+    else:
+        # Digests the earlier run did not record (None) cannot be compared.
+        changed = [
+            name
+            for name in (
+                "agent_policy_sha256",
+                "user_guidelines_version",
+                "user_guidelines_sha256",
+                "agent_system_prompt_sha256",
+                "tools_sha256",
+            )
+            if getattr(previous_info.prompts, name) is not None
+            and getattr(previous_info.prompts, name)
+            != getattr(current_info.prompts, name)
+        ]
+        if changed:
+            raise ValueError(
+                f"The prompts changed since this run started ({', '.join(changed)}); "
+                "resuming would mix prompts. Use a different save_to name."
+            )
+
+    # Check if the run config has changed (the prompts were checked above)
+    exclude_fields = {"environment_info": {"policy"}, "prompts": True}
     if get_pydantic_hash(
         prev_simulation_results.info, exclude=exclude_fields
     ) != get_pydantic_hash(simulation_results.info, exclude=exclude_fields):

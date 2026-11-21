@@ -588,3 +588,51 @@ class TestSimulationIndex:
             meta = json.load(f)
         assert len(meta["simulation_index"]) == 1
         assert meta["simulation_index"][0]["id"] == ok_sim.id
+
+
+# ---- Results saved with the conversation-review fields ----
+
+LEGACY_SIMULATION_KEYS = {
+    "review": {
+        "summary": "s",
+        "has_errors": True,
+        "errors": [{"source": "agent", "severity": "critical", "reasoning": "r"}],
+    },
+    "user_only_review": {"summary": "s", "has_errors": False},
+}
+LEGACY_RUN_CONFIG_KEYS = {
+    "auto_review": True,
+    "review_mode": "full",
+    "review_model": "openai/gpt-6-luna",
+}
+
+
+class TestLegacyReviewKeys:
+    @pytest.mark.parametrize("fmt", ["json", "dir"])
+    def test_load_ignores_review_keys(self, tmp_path, sample_results, fmt):
+        from tau2.metrics.agent_metrics import compute_metrics
+
+        path = tmp_path / "results.json"
+        sample_results.save(path, format=fmt)
+        sim_files = (
+            [path] if fmt == "json" else sorted((tmp_path / SIMULATIONS_DIR).glob("*"))
+        )
+        for sim_file in sim_files:
+            data = json.loads(sim_file.read_text())
+            for sim in data["simulations"] if fmt == "json" else [data]:
+                sim.update(LEGACY_SIMULATION_KEYS, reward_info={"reward": 1.0})
+            sim_file.write_text(json.dumps(data))
+
+        loaded = Results.load(path)
+        assert [s.id for s in loaded.simulations] == [
+            s.id for s in sample_results.simulations
+        ]
+        assert "review" not in loaded.simulations[0].model_dump()
+        metrics = compute_metrics(loaded)
+        assert (metrics.total_simulations, metrics.avg_reward) == (2, 1.0)
+
+    def test_run_config_ignores_review_keys(self):
+        from tau2.data_model.simulation import RunConfig
+
+        config = RunConfig(**LEGACY_RUN_CONFIG_KEYS)
+        assert not set(LEGACY_RUN_CONFIG_KEYS) & set(config.model_dump())

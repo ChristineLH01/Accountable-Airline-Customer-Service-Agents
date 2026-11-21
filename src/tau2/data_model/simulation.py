@@ -14,7 +14,6 @@ from tau2.config import (
     DEFAULT_LLM_AGENT,
     DEFAULT_LLM_ARGS_AGENT,
     DEFAULT_LLM_ARGS_USER,
-    DEFAULT_LLM_REVIEW,
     DEFAULT_LLM_USER,
     DEFAULT_LOG_LEVEL,
     DEFAULT_MAX_CONCURRENCY,
@@ -226,29 +225,6 @@ class RunConfig(BaseModel):
         ),
     ]
 
-    # ---- Post-simulation review ----
-    auto_review: Annotated[
-        bool,
-        Field(
-            description="Automatically run LLM conversation review after each simulation.",
-            default=False,
-        ),
-    ]
-    review_mode: Annotated[
-        Literal["full", "user"],
-        Field(
-            description="Review mode when auto_review is enabled: 'full' (agent+user errors, default) or 'user' (user simulator only).",
-            default="full",
-        ),
-    ]
-    review_model: Annotated[
-        str,
-        Field(
-            description="LLM model for conversation review and authentication classification.",
-            default=DEFAULT_LLM_REVIEW,
-        ),
-    ]
-
     # ---- Output ----
     save_to: Annotated[
         Optional[str],
@@ -323,158 +299,6 @@ class EnvAssertionCheck(BaseModel):
     env_assertion: EnvAssertion
     met: bool
     reward: float
-
-
-# =============================================================================
-# Review Data Models (for LLM-based conversation review)
-# =============================================================================
-
-
-class ReviewError(BaseModel):
-    """
-    Represents an error found during conversation review.
-    """
-
-    source: Literal["user", "agent", "unknown"] = Field(
-        description="Who made the error: 'user', 'agent', or 'unknown'."
-    )
-    error_type: Optional[str] = Field(
-        description="Type of error: 'content_error' or 'interruption_error'.",
-        default=None,
-    )
-    error_tags: list[str] = Field(
-        description="Tags classifying the error. Must have at least one tag.",
-        default_factory=list,
-    )
-    severity: Optional[
-        Literal["minor", "critical", "critical_helped", "critical_hindered"]
-    ] = Field(
-        description="Error severity. For user errors: 'critical_helped' (helped agent inappropriately), 'critical_hindered' (made task harder/impossible), 'minor' (no impact). For agent errors: 'critical' (caused failure or policy violation), 'minor' (suboptimal but no impact).",
-        default=None,
-    )
-    turn_idx: Optional[int] = Field(
-        description="The turn index where the error occurred (turn-based only).",
-        default=None,
-    )
-    reasoning: str = Field(
-        description="Explanation of the error or why there is no error."
-    )
-    correct_behavior: Optional[str] = Field(
-        description="What should have been done instead.",
-        default=None,
-    )
-
-
-class Review(BaseModel):
-    """
-    Result of reviewing a conversation for both user and agent errors.
-    """
-
-    summary: str = Field(
-        description="Brief summary of the conversation review.",
-        default="",
-    )
-    agent_error: bool = Field(
-        description="Whether the agent made at least one error.",
-        default=False,
-    )
-    user_error: bool = Field(
-        description="Whether the user simulator made at least one error.",
-        default=False,
-    )
-    critical_user_error: bool = Field(
-        description="Whether at least one critical user error was found (severity 'critical_helped' or 'critical_hindered').",
-        default=False,
-    )
-    has_errors: bool = Field(
-        description="Whether any errors were found in the conversation."
-    )
-    errors: list[ReviewError] = Field(
-        description="List of errors found in the conversation.",
-        default_factory=list,
-    )
-    cost: Optional[float] = Field(
-        description="The cost of the review.",
-        default=None,
-    )
-
-
-class UserOnlyReviewError(BaseModel):
-    """
-    Represents an error made by the user simulator during a conversation.
-    """
-
-    turn_idx: Optional[int] = Field(
-        description="The turn index where the error occurred (turn-based only).",
-        default=None,
-    )
-    error_type: str = Field(
-        description="Type of error: 'content_error' or 'interruption_error'.",
-        default="content_error",
-    )
-    error_tags: list[str] = Field(
-        description="Tags classifying the error. Must have at least one tag.",
-        default_factory=list,
-    )
-    severity: Optional[Literal["minor", "critical"]] = Field(
-        description="Severity of user error: 'critical' if it influenced the outcome, 'minor' otherwise.",
-        default=None,
-    )
-    reasoning: str = Field(description="Explanation of why this is an error.")
-    user_message: Optional[str] = Field(
-        description="The problematic user message content.",
-        default=None,
-    )
-    correct_behavior: Optional[str] = Field(
-        description="What the user should have said or done instead.",
-        default=None,
-    )
-
-
-class UserOnlyReview(BaseModel):
-    """
-    Result of reviewing a user simulator's behavior in a conversation.
-    """
-
-    summary: str = Field(
-        description="Brief summary of the conversation review.",
-        default="",
-    )
-    user_error: bool = Field(
-        description="Whether the user simulator made at least one error.",
-        default=False,
-    )
-    critical_user_error: bool = Field(
-        description="Whether at least one critical user error was found (severity 'critical_helped' or 'critical_hindered').",
-        default=False,
-    )
-    has_errors: bool = Field(description="Whether the user simulator made any errors.")
-    errors: list[UserOnlyReviewError] = Field(
-        description="List of errors made by the user simulator.",
-        default_factory=list,
-    )
-    cost: Optional[float] = Field(
-        description="The cost of the review.",
-        default=None,
-    )
-
-
-class AuthenticationClassification(BaseModel):
-    """
-    Classification of user authentication outcome in a conversation.
-    """
-
-    status: Literal["succeeded", "failed", "not_needed"] = Field(
-        description="Authentication status: 'succeeded', 'failed', or 'not_needed'."
-    )
-    reasoning: str = Field(
-        description="Brief explanation of why this classification was chosen.",
-        default="",
-    )
-    cost: Optional[float] = Field(
-        description="The cost of the classification.",
-        default=None,
-    )
 
 
 class ErrorSource(str, Enum):
@@ -719,6 +543,29 @@ class UserInfo(BaseModel):
     )
 
 
+class PromptInfo(BaseModel):
+    """The prompts a run used, so that runs and resumes can be checked to match."""
+
+    agent_policy: str = Field(
+        description="The policy text the agent receives (policy and clauses)."
+    )
+    agent_policy_sha256: str = Field(description="SHA-256 of agent_policy.")
+    user_guidelines_version: str = Field(
+        description="Version of the user simulator scaffold."
+    )
+    user_guidelines_sha256: str = Field(
+        description="SHA-256 of the user simulator scaffold and the persona catalog."
+    )
+    agent_system_prompt_sha256: Optional[str] = Field(
+        default=None,
+        description="SHA-256 of the system prompt the run's agent receives (built "
+        "for the run's first task).",
+    )
+    tools_sha256: Optional[str] = Field(
+        default=None, description="SHA-256 of the agent's tool schemas."
+    )
+
+
 class Info(BaseModel):
     """Information about the simulator."""
 
@@ -736,6 +583,11 @@ class Info(BaseModel):
         default=None,
         description="Communicate-info scorer used by this run; null only in results "
         "recorded before it was explicit (substring matching).",
+    )
+    prompts: Optional[PromptInfo] = Field(
+        default=None,
+        description="The prompts the run used; null in results recorded before "
+        "they were recorded.",
     )
 
     @model_validator(mode="before")
@@ -810,23 +662,9 @@ class SimulationRun(BaseModel):
     seed: Optional[int] = Field(
         description="Seed used for the simulation.", default=None
     )
-    review: Optional[Review] = Field(  # TODO: Add auth_classification to review field
-        description="LLM-based review of the conversation (agent + user errors).",
-        default=None,
-    )
-    user_only_review: Optional[UserOnlyReview] = Field(
-        description="LLM-based review of user simulator behavior only.",
-        default=None,
-    )
     info: Optional[dict] = Field(
         description="Additional diagnostics and metrics from the simulation.",
         default=None,
-    )
-    auth_classification: Optional[AuthenticationClassification] = (
-        Field(  # TODO: Add to review field
-            description="Classification of user authentication outcome.",
-            default=None,
-        )
     )
     policy: Optional[str] = Field(
         description="The actual domain policy used for this simulation, including any task-specific context.",

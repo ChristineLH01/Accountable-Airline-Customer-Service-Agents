@@ -36,7 +36,19 @@ def _load_fresh_tasks(results: Results, console: Optional[Console] = None) -> Re
             f"keeping embedded definitions: {missing}",
             style="yellow",
         )
-    results.tasks = [fresh.get(task.id, task) for task in results.tasks]
+    # The answer key is refreshed; the scenario and initial state stay those the
+    # conversation was run with.
+    results.tasks = [
+        fresh[task.id].model_copy(
+            update={
+                "user_scenario": task.user_scenario,
+                "initial_state": task.initial_state,
+            }
+        )
+        if task.id in fresh
+        else task
+        for task in results.tasks
+    ]
     return results
 
 
@@ -121,9 +133,13 @@ def evaluate_trajectories(
         console.print(
             f"\n🔍 Processing {len(files)} trajectory file(s)", style="bold blue"
         )
-        # Create output directory
+        # Create output directory; each run keeps its folder relative to the
+        # inputs' common folder, so nested runs do not overwrite each other.
         output_path = Path(output_dir)
         output_path.mkdir(parents=True, exist_ok=True)
+        input_root = Path(
+            os.path.commonpath([str(Path(f).resolve().parent) for f in files])
+        )
     else:
         console.print(
             f"\n🔍 Analyzing {len(files)} trajectory file(s)", style="bold blue"
@@ -163,8 +179,11 @@ def evaluate_trajectories(
 
             # Save updated results if output directory is provided
             if output_dir:
-                input_filename = Path(file_path).name
-                output_file = output_path / f"updated_{input_filename}"
+                source = Path(file_path).resolve()
+                output_file = (
+                    output_path / source.parent.relative_to(input_root) / source.name
+                )
+                output_file.parent.mkdir(parents=True, exist_ok=True)
                 updated_results.save(output_file)
                 console.print(f"  💾 Saved to: {output_file}", style="blue")
 

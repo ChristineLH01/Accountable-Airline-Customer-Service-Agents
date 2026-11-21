@@ -40,7 +40,7 @@ def build_user_system_prompt(
     persona_config: PersonaConfig,
     guidelines: str,
 ) -> str:
-    """Assemble caller instructions identically for runtime and offline review."""
+    """Assemble caller instructions identically for runtime and offline replay."""
     return SYSTEM_PROMPT.format(
         global_user_sim_guidelines_with_persona=render_persona_guidelines(
             guidelines, persona_config

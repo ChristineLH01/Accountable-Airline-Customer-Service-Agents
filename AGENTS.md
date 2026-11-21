@@ -28,16 +28,19 @@ IDs (e.g. `openai/gpt-6.1-sol`). `tau2.utils.llm_utils.generate()` is the single
 call boundary; it uses LiteLLM's OpenRouter provider as the HTTP client and
 records OpenRouter's reported cost. Defaults (`config.py`): agent
 `openai/gpt-6.1-sol` at `reasoning_effort: medium`, user simulator
-`openai/gpt-6.1-sol` at `low`, judges and review `openai/gpt-6-luna` at
-`medium`. These reasoning models do not take `temperature`. `langfuse` and
-`redis` are not declared dependencies; install them only if you enable
-`USE_LANGFUSE` or `LLM_CACHE_ENABLED` with the redis cache in `config.py`.
+`openai/gpt-6.1-sol` at `low`, reward judges (communicate, NL assertions)
+`openai/gpt-6-luna` at `medium`, assessment judges (`tau2 assess`)
+`openai/gpt-6.1-sol` at `medium`. These reasoning models do not take
+`temperature`. `langfuse` and `redis` are not declared dependencies; install
+them only if you enable `USE_LANGFUSE` or `LLM_CACHE_ENABLED` with the redis
+cache in `config.py`.
 
 ## Common Commands
 
 | Command | What it does |
 |---------|-------------|
 | `make test` | Run the test suite (no API keys needed) |
+| `make smoke` | One task, one trial, run and assessed with every metric (calls models; a few cents) |
 | `make test-live` | Run tests that call real models (`--run-live-api -m live_api`; costs money) |
 | `make lint` / `make format` / `make lint-fix` | Ruff |
 | `make check-all` | Lint + format (same as the pre-commit hook) |
@@ -56,13 +59,16 @@ tau2 run --num-trials 4 --max-concurrency 10 --save-to main/my-run --auto-resume
 tau2 run --dry-run                               # print the resolved RunConfig
 tau2 view --file results/main/my-run             # browse results
 tau2 evaluate-trajs results/main/my-run          # re-score saved runs
-tau2 review results/main/my-run                  # LLM review of conversations
+tau2 assess results/main/my-run                  # metrics against the gold standard
+tau2 report results/main --compare results/comparison.md
 tau2 domain airline                              # policy + tool reference
 ```
 
 Results go to `results/<save_to>/results.json`; `<save_to>` may be nested
-(`<experiment>/<run>`), and `tau2 view`, `evaluate-trajs` and `review` find
-nested runs under a folder. `results/` is git-ignored.
+(`<experiment>/<run>`), and `tau2 view`, `evaluate-trajs`, `assess` and
+`report` find nested runs under a folder. `tau2 assess` writes
+`assessment.json`, `metrics.json` and `README.md` into the run folder.
+`results/` is git-ignored.
 
 ## Architecture
 
@@ -73,11 +79,12 @@ src/tau2/
 ├── orchestrator/    # Orchestrator: turn-based agent/user/environment loop
 ├── environment/     # Environment, ToolKitBase, Tool, DB base classes
 ├── domains/airline/ # data model, tools, environment, task loading
-├── evaluator/       # env (DB), action, communicate, NL-assertion evaluators; reviewers
+├── evaluator/       # τ²-bench reward during a run: env (DB), action, communicate, NL assertions
+├── accountability/  # assessment against the gold standard after a run (`tau2 assess`, `tau2 report`)
 ├── metrics/         # pass^k and run metrics
 ├── runner/          # simulation.py (layer 1), build.py (layer 2), batch.py (layer 3), checkpoint, progress
 ├── data_model/      # messages, tasks, RunConfig, SimulationRun, Results
-├── scripts/         # view, evaluate-trajs, review, domain doc, check-data
+├── scripts/         # view, evaluate-trajs, domain doc, check-data
 ├── utils/           # llm_utils (OpenRouter calls), display, io helpers
 ├── cli.py           # `tau2` command
 ├── config.py        # central defaults
@@ -99,7 +106,8 @@ Other top-level directories:
 - `results/` — run outputs (`results/<save_to>/`), git-ignored
 - `docs/` — `PLAN.md` (the project plan and decision log),
   `benchmark_changes.md` (what differs from τ²-bench's airline benchmark),
-  `gold_standard.md`, evaluation, running simulations
+  `gold_standard.md`, `evaluation.md` (the project's metrics),
+  `tau2_reward.md` (τ²-bench's reward), running simulations
 
 ## Key Patterns
 
@@ -147,11 +155,19 @@ across runs with identical prompts.
 
 ### Evaluation
 
-`evaluate_simulation()` (`evaluator/evaluator.py`) multiplies the components in
-the task's `reward_basis` (airline: `DB` and `COMMUNICATE`). `COMMUNICATE` uses
-a semantic LLM judge by default (`--communicate-scorer substring` for the
-original substring match). Reviews (`--auto-review`, `tau2 review`) and
-authentication classification are diagnostics and never change the reward.
+Two separate layers; keep them apart:
+
+- **`evaluator/`** is τ²-bench's reward, computed during a run.
+  `evaluate_simulation()` (`evaluator/evaluator.py`) multiplies the components
+  in the task's `reward_basis` (airline: `DB` and `COMMUNICATE`).
+  `COMMUNICATE` uses a semantic LLM judge by default (`--communicate-scorer
+  substring` for the original substring match). See `docs/tau2_reward.md`.
+- **`accountability/`** is the project's assessment, computed afterwards
+  from a saved run against `data/gold/gold.json`: decision accuracy from
+  replayed tool calls, rationale and explanation judges (quotes verified,
+  pass rules in code, verdicts cached in `judgments.json`), transfers,
+  execution (E4), cost and time, with task-resampled 95% intervals. It may use
+  `policy_checker.py`; agents must not. See `docs/evaluation.md`.
 
 ## Testing
 
@@ -177,11 +193,14 @@ Ruff rules: `E4`, `E7`, `E9`, `F`, `I` (with `E501` and `F541` ignored).
 
 ## Commit Conventions
 
+Subjects are short plain statements of what the commit does; `fix:` and
+`refactor:` prefixes are fine where they fit, other prefixes are not used.
+
 ```
-feat: add an accountability check to the agent
-fix: resolve environment tool timeout issues
-docs: update evaluation guide
-test: add airline policy tests
+Assess runs against the gold standard
+Add per-run reports and the smoke test
+fix: correct the airline answer key
+refactor: remove the conversation review and authentication diagnostics
 ```
 
 ## Things to Watch Out For

@@ -19,7 +19,13 @@ def _run_cli(*command: str) -> subprocess.CompletedProcess:
 
 @pytest.mark.parametrize(
     "command",
-    [["--help"], ["run", "--help"], ["view", "--help"], ["review", "--help"]],
+    [
+        ["--help"],
+        ["run", "--help"],
+        ["view", "--help"],
+        ["assess", "--help"],
+        ["report", "--help"],
+    ],
     ids=" ".join,
 )
 def test_help_is_only_help(command):

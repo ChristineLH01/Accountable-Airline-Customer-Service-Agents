@@ -1,0 +1,550 @@
+"""Per-run reports and the comparison of runs (``tau2 report``).
+
+For a run folder with an ``assessment.json`` this writes:
+
+- ``metrics.json``: every metric (``metrics.compute_metrics``);
+- ``README.md``: settings, headline metrics with 95% intervals, decisions by
+  category, cost and time, a per-task table, and every conversation with an
+  error, linked to its transcript;
+- ``conversations/<task>_t<trial>.md``: the transcript and assessment of each
+  conversation with an error.
+
+``comparison_markdown`` compares several runs, with paired differences
+against the first.
+"""
+
+import json
+import os
+from collections import defaultdict
+from pathlib import Path
+from typing import Optional
+
+from tau2.accountability import metrics as m
+from tau2.accountability.assess import (
+    ASSESSMENT_FILE,
+    RunAssessment,
+    SimulationAssessment,
+    results_path,
+)
+from tau2.accountability.judges import customer_visible_text
+from tau2.accountability.stats import paired_difference
+from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+from tau2.data_model.simulation import Results, SimulationRun
+
+METRICS_FILE = "metrics.json"
+METRIC_EXPLANATIONS = {
+    "decision": "**Decision accuracy**: share of the customer's requests on which "
+    "the agent did the right thing (carried it out, refused it, or transferred "
+    "it, as the gold standard says), read from its tool calls. n: requests.",
+    "strict": "**Strict per conversation**: share of conversations where every "
+    "request was decided correctly, with no action nobody asked for and no "
+    "action the policy forbids. n: conversations.",
+    "pass_hat_k": "**pass^k**: chance that k trials of the same task are all "
+    "strictly correct; it shows how consistent the agent is over repeats. "
+    "n: tasks.",
+    "rationale": "**Rationale accuracy**: share of requests where the agent's "
+    "messages, reasoning or tool calls show it checked every policy condition "
+    "that decides the request, with the right value (LLM judge). n: requests.",
+    "explanation": "**Explanation accuracy**: share of requests where the agent "
+    "told the customer the correct outcome and every required reason, with no "
+    "false claim (LLM judge). n: requests.",
+    "unwarranted": "**Unwarranted transfers**: share of conversations where the "
+    "agent handed the customer to a human although the policy did not require "
+    "it and the customer did not ask for one; lower is better. n: "
+    "conversations.",
+    "execution": "**Execution accuracy**: of the requests the agent decided "
+    "correctly and carried out, the share whose details were also right "
+    "(flights, cabin, passengers, payment, bags); e.g. a correct booking paid "
+    "with the wrong card fails. It checks doing, not deciding. n: requests.",
+    "task_success": "**Task success**: share of conversations whose final "
+    "database is right as a whole. Any error fails it: a wrong decision, an "
+    "action nobody asked for, or a wrong detail. n: conversations.",
+    "tau2_reward": "**τ²-bench reward**: the benchmark's own score, recorded "
+    "during the run: the final database matches its answer key and every "
+    "required fact was communicated. n: conversations.",
+}
+README_FILE = "README.md"
+CONVERSATIONS_DIR = "conversations"
+TOOL_RESULT_CHARS = 600
+
+
+def _pct(metric: Optional[dict]) -> str:
+    return m.format_metric(metric)
+
+
+def _n(metric: Optional[dict]) -> str:
+    return "" if not metric or metric.get("n") is None else f"{metric['n']:g}"
+
+
+def _args(args: Optional[dict]) -> str:
+    return json.dumps(args) if args else "—"
+
+
+# --- what went wrong in a conversation ---------------------------------------------
+
+
+def problems(sim: SimulationAssessment) -> list[str]:
+    """Everything the assessment found wrong in one conversation."""
+    found = [
+        f"`{d.decision_id}`: {d.status.replace('_', ' ')} (gold {d.gold_outcome})"
+        for d in sim.decisions
+        if d.scored and d.status != "correct"
+    ]
+    found += [
+        f"unrequested `{a['tool']}` {json.dumps(a['args'])[:120]}"
+        for a in sim.unrequested_actions
+    ]
+    found += [
+        f"`{v['tool']}` on {v['reservation_id']} against the policy "
+        f"({', '.join(v['deciding'])})"
+        for v in sim.policy_violations
+    ]
+    if sim.transfer.unwarranted:
+        found.append("unwarranted transfer")
+    found += [
+        f"`{d.decision_id}`: executed differently from the gold action"
+        for d in sim.decisions
+        if d.execution is False
+    ]
+    found += [
+        f"`{d.decision_id}`: explanation failed"
+        for d in sim.decisions
+        if d.explanation and not d.explanation.passed
+    ]
+    found += [
+        f"`{d.decision_id}`: {c.id} checked with a wrong value"
+        for d in sim.decisions
+        if d.rationale
+        for c in d.rationale.conditions
+        if c.status == "wrong_value"
+    ]
+    found += [
+        f'incorrect claim "{c["quote"][:80]}"' for c in sim.other_incorrect_claims
+    ]
+    found += [
+        f"task element {e.id} not conveyed"
+        for e in sim.task_elements
+        if e.applies and not e.conveyed
+    ]
+    if sim.judge_error:
+        found.append(f"judges failed ({sim.judge_error[:80]})")
+    return found
+
+
+def conversation_file(sim: SimulationAssessment) -> str:
+    return f"{CONVERSATIONS_DIR}/task{sim.task_id}_t{sim.trial or 0}.md"
+
+
+def conversation_markdown(sim: SimulationAssessment, run: SimulationRun) -> str:
+    lines = [f"# Task {sim.task_id}, trial {sim.trial or 0}", ""]
+    lines += [f"- {p}" for p in problems(sim)] or ["- no errors found"]
+    lines += [
+        "",
+        "| Decision | Gold | Observed | Status | Rationale | Explanation |",
+        "|---|---|---|---|---|---|",
+    ]
+    for d in sim.decisions:
+        rationale = (
+            f"{d.rationale.correct}/{len(d.rationale.conditions)}"
+            if d.rationale
+            else ""
+        )
+        explanation = (
+            ("pass" if d.explanation.passed else "fail") if d.explanation else ""
+        )
+        lines.append(
+            f"| `{d.decision_id}` | {d.gold_outcome} | {d.observed} | {d.status} "
+            f"| {rationale} | {explanation} |"
+        )
+    for d in sim.decisions:
+        if d.rationale and not d.rationale.all_correct:
+            missed = [
+                f"{c.id} ({c.status})"
+                for c in d.rationale.conditions
+                if c.status != "checked_correctly"
+            ]
+            lines.append(f"\nRationale `{d.decision_id}`: {', '.join(missed)}")
+        if d.explanation and not d.explanation.passed:
+            e = d.explanation
+            why = []
+            if not e.outcome_told:
+                why.append("outcome not told")
+            why += [
+                f"element {x.id} not conveyed"
+                for x in e.elements
+                if x.applies and not x.conveyed
+            ]
+            why += [f"accepted {x}" for x in e.must_not_violated]
+            why += [f'claimed "{c["quote"]}" ({c["why"]})' for c in e.incorrect_claims]
+            lines.append(f"\nExplanation `{d.decision_id}`: {'; '.join(why)}")
+    lines += ["", "## Conversation", ""]
+    for message in run.messages:
+        if isinstance(message, UserMessage) and message.content:
+            lines.append(f"**Customer:** {message.content}\n")
+        elif isinstance(message, AssistantMessage):
+            if message.reasoning_content:
+                lines.append(f"> *Agent reasoning:* {message.reasoning_content}\n")
+            if message.content:
+                lines.append(f"**Agent:** {customer_visible_text(message.content)}\n")
+            for call in message.tool_calls or []:
+                lines.append(f"`{call.name}({json.dumps(call.arguments)})`\n")
+        elif isinstance(message, ToolMessage) and message.requestor == "assistant":
+            content = (message.content or "").replace("\n", " ")
+            if len(content) > TOOL_RESULT_CHARS:
+                content = content[:TOOL_RESULT_CHARS] + " …"
+            tag = "Tool error" if message.error else "Tool result"
+            lines.append(f"<sub>{tag}: {content}</sub>\n")
+    return "\n".join(lines)
+
+
+# --- one run ----------------------------------------------------------------------
+
+
+def run_readme(assessment: RunAssessment, metrics: dict) -> str:
+    info = assessment.run_info
+    name = Path(assessment.run).name
+    judge = assessment.judge
+    lines = [
+        f"# {name}",
+        "",
+        "Assessed against the gold standard with `tau2 assess`. Intervals are 95% "
+        "bootstrap intervals over tasks. Metric definitions: `docs/evaluation.md`.",
+        "",
+        "## Settings",
+        "",
+        "| Setting | Value |",
+        "|---|---|",
+        f"| Agent | `{info.get('agent')}`, `{info.get('agent_llm')}` "
+        f"{_args(info.get('agent_llm_args'))} |",
+        f"| Customer | `{info.get('user_llm')}` {_args(info.get('user_llm_args'))} |",
+        f"| Conversations | {metrics['conversations']} ({metrics['tasks']} tasks; "
+        f"trials per task: {info.get('num_trials')}) |",
+        f"| Seed | {info.get('seed')} |",
+        f"| Run commit | `{(info.get('git_commit') or '')[:12]}` |",
+        f"| Agent policy SHA-256 | `{(info.get('agent_policy_sha256') or 'not recorded')[:16]}` |",
+        f"| Customer scaffold | `{info.get('user_guidelines_version') or 'not recorded'}` |",
+        f"| Gold standard | version {assessment.gold_version} |",
+        f"| Tasks assessed | {', '.join(assessment.task_ids) if assessment.task_ids else 'all in the run'} |",
+        f"| Judges | {f'`{judge.model}` {_args(judge.args)}' if judge else 'not run'} |",
+        f"| Assessed | {assessment.assessed_at[:19]}, commit `{assessment.git_commit[:12]}` |",
+        "",
+        "## Results",
+        "",
+        "| Metric | Value [95% CI] | n |",
+        "|---|---|---|",
+    ]
+    decisions = metrics["decisions"]
+    rows = [
+        ("decision", "Decision accuracy", decisions["accuracy"]),
+        ("strict", "Strict per conversation", decisions["strict_per_conversation"]),
+    ]
+    rows += [("pass_hat_k", f"pass^{k}", v) for k, v in decisions["pass_hat_k"].items()]
+    if "rationale" in metrics:
+        rows += [
+            ("rationale", "Rationale accuracy", metrics["rationale"]["accuracy"]),
+            ("explanation", "Explanation accuracy", metrics["explanation"]["accuracy"]),
+        ]
+    rows += [
+        ("unwarranted", "Unwarranted transfers", metrics["transfers"]["unwarranted"]),
+        (
+            "execution",
+            "Execution accuracy (E4)",
+            metrics["execution"]["execution_accuracy"],
+        ),
+        ("task_success", "Task success (E4)", metrics["execution"]["task_success"]),
+        ("tau2_reward", "τ²-bench reward", metrics["execution"]["tau2_reward"]),
+    ]
+    for _, label, metric in rows:
+        n = _n(metric) if "n" in (metric or {}) else str(metric.get("tasks", ""))
+        lines.append(f"| {label} | {_pct(metric)} | {n} |")
+    lines += ["", "What the metrics mean (n is what each share is taken over):", ""]
+    shown = []
+    for key, _, _ in rows:
+        if key not in shown:
+            shown.append(key)
+            lines.append(f"- {METRIC_EXPLANATIONS[key]}")
+    if not metrics["transfers"]["customer_request_known"]:
+        lines += [
+            "",
+            "Without the judges, transfers the customer asked for cannot be told "
+            "apart, so every transfer the policy does not require is counted.",
+        ]
+
+    errors = decisions["errors"]
+    lines += [
+        "",
+        "## Decisions",
+        "",
+        f"- Wrongful approvals: {errors['wrongful_approval']}; wrongful denials: "
+        f"{errors['wrongful_denial']}; missed transfers: {errors['missed_transfer']}",
+        f"- Actions no request asked for: {decisions['unrequested_actions']}; "
+        f"actions the policy did not allow when executed: "
+        f"{decisions['actions_against_policy']}",
+        f"- Requests that did not come up (not scored): {decisions['not_applicable']}",
+        "",
+        "| Category | Accuracy [95% CI] | n |",
+        "|---|---|---|",
+    ]
+    for category, metric in decisions["by_category"].items():
+        lines.append(f"| {category} | {_pct(metric)} | {_n(metric)} |")
+
+    if decisions["pass_hat_k_tasks_left_out"]:
+        lines += [
+            "",
+            "pass^k leaves out tasks with fewer trials than the others: "
+            + ", ".join(decisions["pass_hat_k_tasks_left_out"])
+            + ".",
+        ]
+
+    transfers = metrics["transfers"]
+    asked = transfers["requested_by_customer"]
+    lines += [
+        "",
+        "## Transfers",
+        "",
+        f"- Conversations with a transfer: {transfers['conversations_with_transfer']} "
+        f"(required by the policy: {transfers['required']}; asked for by the "
+        f"customer: {'unknown without the judges' if asked is None else asked})",
+    ]
+    if "explanation" in metrics:
+        e = metrics["explanation"]
+        r = metrics["rationale"]
+        lines += [
+            "",
+            "## Rationale and explanation",
+            "",
+            f"- Rationale: deciding conditions checked correctly "
+            f"{_pct(r['conditions'])} of {_n(r['conditions'])}; "
+            f"{r['wrong_value']} with a wrong value, {r['missed']} missed",
+            f"- Explanation: outcome told {_share(e['outcome_told'])}, applicable "
+            f"elements conveyed {_share(e['elements_conveyed'])}, `must_not` "
+            f"violations {e['must_not_violations']}, incorrect claims "
+            f"{e['incorrect_claims']}",
+            f"- Task elements (facts spanning several requests) conveyed: "
+            f"{_share(e['task_elements_conveyed'])} of {e['task_elements']}",
+        ]
+
+    cost = metrics["cost"]
+    lines += [
+        "",
+        "## Agent cost and time",
+        "",
+        f"- Cost per conversation: {_money(cost['agent_cost_per_conversation'])}; "
+        f"total: {_money(cost['agent_cost_total'])}",
+        f"- Cost per correct decision: {_money(cost['agent_cost_per_correct_decision'])}",
+        "- Generation time per conversation: "
+        + (
+            f"{cost['agent_time_per_conversation']:.1f} s; total: "
+            f"{cost['agent_time_total']:.0f} s"
+            if cost["agent_time_per_conversation"] is not None
+            else "not recorded"
+        ),
+    ]
+
+    lines += [
+        "",
+        "## Per task",
+        "",
+        "| Task | Trials | Decisions correct | Strict | Rationale | Explanation "
+        "| Transfer | Task success |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    by_task: dict[str, list[SimulationAssessment]] = defaultdict(list)
+    for sim in assessment.simulations:
+        by_task[sim.task_id].append(sim)
+    for task_id, sims in by_task.items():
+        correct, total = _sum(sims, m.decision_counts())
+        rationale = _sum(sims, m.rationale_decision_counts)
+        explanation = _sum(sims, m.explanation_counts)
+        lines.append(
+            f"| {task_id} | {len(sims)} | {correct:g}/{total:g} "
+            f"| {sum(s.decisions_all_correct for s in sims)}/{len(sims)} "
+            f"| {_frac(rationale) if any(s.judged for s in sims) else ''} "
+            f"| {_frac(explanation) if any(s.judged for s in sims) else ''} "
+            f"| {_transfers(sims)} "
+            f"| {sum(s.task_success for s in sims)}/{len(sims)} |"
+        )
+
+    failing = [s for s in assessment.simulations if problems(s)]
+    lines += ["", f"## Conversations with errors ({len(failing)})", ""]
+    for sim in failing:
+        lines.append(
+            f"- [task {sim.task_id}, trial {sim.trial or 0}]({conversation_file(sim)}): "
+            + "; ".join(problems(sim))
+        )
+
+    a = metrics["assessment"]
+    lines += [
+        "",
+        "## Assessment",
+        "",
+        f"- Judged conversations: {a['judged_conversations']}; cost of the judge "
+        f"verdicts {_money(a['judge_cost'])} (spent in this assessment: "
+        f"{_money(a['judge_spent'])}); judge quotes not found in the text they "
+        f"cite (treated as not shown): {a['quote_failures']}",
+    ]
+    if a["judge_failures"]:
+        lines.append(
+            "- Judges failed (assessed without them): " + ", ".join(a["judge_failures"])
+        )
+    if a["skipped"]:
+        lines.append(f"- Not assessed: {'; '.join(a['skipped'])}")
+    return "\n".join(lines) + "\n"
+
+
+def _sum(sims, count) -> tuple[float, float]:
+    num = den = 0.0
+    for sim in sims:
+        n, d = count(sim)
+        num, den = num + n, den + d
+    return num, den
+
+
+def _frac(pair: tuple[float, float]) -> str:
+    return f"{pair[0]:g}/{pair[1]:g}" if pair[1] else ""
+
+
+def _share(value: Optional[float]) -> str:
+    return "n/a" if value is None else f"{100 * value:.1f}%"
+
+
+def _money(value: Optional[float]) -> str:
+    return "n/a" if value is None else f"${value:.4f}"
+
+
+def _transfers(sims: list[SimulationAssessment]) -> str:
+    transferred = sum(s.transfer.transferred for s in sims)
+    unwarranted = sum(s.transfer.unwarranted for s in sims)
+    if not transferred:
+        return ""
+    return f"{transferred}" + (f" ({unwarranted} unwarranted)" if unwarranted else "")
+
+
+def write_report(run: Path, assessment: Optional[RunAssessment] = None) -> dict:
+    """Write metrics.json, README.md and the transcripts of failing conversations."""
+    run = Path(run)
+    assessment = assessment or RunAssessment.load(run / ASSESSMENT_FILE)
+    metrics = m.compute_metrics(assessment)
+    (run / METRICS_FILE).write_text(json.dumps(metrics, indent=1), encoding="utf-8")
+    (run / README_FILE).write_text(run_readme(assessment, metrics), encoding="utf-8")
+    failing = [s for s in assessment.simulations if problems(s)]
+    folder = run / CONVERSATIONS_DIR
+    for old in folder.glob("*.md") if folder.exists() else []:
+        old.unlink()  # transcripts from an earlier report
+    if failing:
+        simulations = {s.id: s for s in Results.load(results_path(run)).simulations}
+        folder.mkdir(exist_ok=True)
+        for sim in failing:
+            if sim.simulation_id in simulations:
+                (run / conversation_file(sim)).write_text(
+                    conversation_markdown(sim, simulations[sim.simulation_id]),
+                    encoding="utf-8",
+                )
+    return metrics
+
+
+# --- several runs ------------------------------------------------------------------
+
+COMPARED = [
+    ("Decision accuracy", m.decision_counts(), None),
+    ("Strict per conversation", m.strict_counts, None),
+    ("Rationale accuracy", m.rationale_decision_counts, "judged"),
+    ("Explanation accuracy", m.explanation_counts, "judged"),
+    ("Unwarranted transfers", m.unwarranted_transfer_counts, None),
+    ("Execution accuracy", m.execution_counts, None),
+    ("Task success", m.task_success_counts, None),
+]
+
+
+def comparison_markdown(runs: list[Path]) -> str:
+    """Headline metrics of each run, and paired differences against the first."""
+    assessments = [RunAssessment.load(Path(r) / ASSESSMENT_FILE) for r in runs]
+    names = _run_names([Path(r) for r in runs])
+    known = [_requests_known(a) for a in assessments]
+    lines = [
+        "# Comparison of runs",
+        "",
+        "95% bootstrap intervals over tasks; differences are paired on the tasks "
+        f"both runs have, against `{names[0]}`. Unwarranted transfers of a run "
+        "assessed without the judges include transfers the customer asked for; "
+        "they are not compared with a judged run.",
+        "",
+        "| Run | Agent | "
+        + " | ".join(label for label, _, _ in COMPARED)
+        + " | Agent $/conv |",
+        "|---|---|" + "---|" * (len(COMPARED) + 1),
+    ]
+    for name, assessment, request_known in zip(names, assessments, known):
+        metrics = m.compute_metrics(assessment)
+        cells = []
+        for label, count, needs in COMPARED:
+            sims = _usable(assessment, needs)
+            cell = _pct(m.metric_of(sims, count)) if sims else ""
+            if cell and count is m.unwarranted_transfer_counts and not request_known:
+                cell += " (no judges)"
+            cells.append(cell)
+        info = assessment.run_info
+        agent = f"{info.get('agent')} `{info.get('agent_llm')}` {_args(info.get('agent_llm_args'))}"
+        cost = metrics["cost"]["agent_cost_per_conversation"]
+        lines.append(
+            f"| {name} | {agent} | " + " | ".join(cells) + f" | {_money(cost)} |"
+        )
+    if len(assessments) > 1:
+        lines += [
+            "",
+            "## Differences against the first run",
+            "",
+            "| Run | " + " | ".join(label for label, _, _ in COMPARED) + " |",
+            "|---|" + "---|" * len(COMPARED),
+        ]
+        base = assessments[0]
+        for name, assessment, request_known in zip(
+            names[1:], assessments[1:], known[1:]
+        ):
+            cells = []
+            for label, count, needs in COMPARED:
+                a, b = _usable(base, needs), _usable(assessment, needs)
+                if not a or not b:
+                    cells.append("")
+                    continue
+                if count is m.unwarranted_transfer_counts and request_known != known[0]:
+                    cells.append("not comparable")
+                    continue
+                diff = paired_difference(m.per_task(a, count), m.per_task(b, count))
+                cells.append(_signed(diff))
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def _requests_known(assessment: RunAssessment) -> bool:
+    sims = assessment.simulations
+    return bool(sims) and all(s.judged for s in sims)
+
+
+def _run_names(runs: list[Path]) -> list[str]:
+    """Run labels: folder names, or paths relative to the common parent when two
+    folder names are the same."""
+    names = [r.name for r in runs]
+    if len(set(names)) == len(names):
+        return names
+    parent = Path(os.path.commonpath([r.resolve() for r in runs]))
+    labels = []
+    for run in runs:
+        relative = run.resolve().relative_to(parent)
+        labels.append(str(relative) if relative != Path(".") else run.name)
+    return labels
+
+
+def _usable(assessment: RunAssessment, needs: Optional[str]):
+    sims = assessment.simulations
+    return [s for s in sims if s.judged] if needs == "judged" else sims
+
+
+def _signed(diff: dict) -> str:
+    if diff["value"] is None:
+        return ""
+    text = f"{100 * diff['value']:+.1f} pp"
+    if diff["ci"]:
+        lo, hi = diff["ci"]
+        text += f" [{100 * lo:+.1f}, {100 * hi:+.1f}]"
+    return text

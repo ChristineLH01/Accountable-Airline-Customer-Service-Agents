@@ -26,25 +26,15 @@ from tau2.utils.utils import RESULTS_DIR, domain_data_dir
 
 
 def get_available_simulations(sim_dir: Optional[Path] = None):
-    """Get list of available simulation result files.
-
-    Prefers results_reviewed.json (with embedded reviews) over results.json.
-    """
+    """Get list of available simulation result files."""
     if sim_dir is None:
         sim_dir = RESULTS_DIR
 
     if not sim_dir.exists():
         return []
 
-    # Runs may be nested (results/<experiment>/<run>/). Prefer
-    # results_reviewed.json (with reviews) over results.json.
-    sim_files = []
-    for run_dir in find_run_dirs(sim_dir):
-        reviewed_file = run_dir / "results_reviewed.json"
-        sim_files.append(
-            reviewed_file if reviewed_file.exists() else run_dir / "results.json"
-        )
-    return sim_files
+    # Runs may be nested (results/<experiment>/<run>/).
+    return [run_dir / "results.json" for run_dir in find_run_dirs(sim_dir)]
 
 
 def display_simulation_list(
@@ -92,12 +82,7 @@ def display_simulation_list(
     table.add_column("DB", width=2, justify="center")
     table.add_column("Read Acts", width=9, justify="center")
     table.add_column("Write Acts", width=10, justify="center")
-    table.add_column("Auth", width=4, justify="center")
     table.add_column("Stop", width=4, justify="center")
-    table.add_column("🤖 Err", width=6, justify="center")  # Agent errors
-    table.add_column("👤 Err", width=6, justify="center")  # User errors
-    table.add_column("🤖 Tags", no_wrap=False)  # Agent error tags
-    table.add_column("👤 Tags", no_wrap=False)  # User error tags
 
     termination_color_map = {
         TerminationReason.USER_STOP: "green",
@@ -170,123 +155,10 @@ def display_simulation_list(
                     read_str = f"[{color}]{t['correct']}/{t['count']}[/]"
                     write_str = "[dim]n/a[/]"
 
-        # Authentication
-        auth_str = "[dim]-[/]"
-        if sim.auth_classification:
-            if sim.auth_classification.status == "succeeded":
-                auth_str = "[green]✓[/]"
-            elif sim.auth_classification.status == "failed":
-                auth_str = "[red]✗[/]"
-            else:  # not_needed
-                auth_str = "[dim]n/a[/]"
-
         # Termination reason
         term_color = termination_color_map.get(sim.termination_reason, "white")
         term_icon = termination_icon_map.get(sim.termination_reason, "?")
         stop_str = f"[{term_color}]{term_icon}[/]"
-
-        # Tag abbreviations
-        tag_abbrev = {
-            "hallucination": "halluc",
-            "incorrect_interpretation": "mis_interp",
-            "guideline_violation": "guideline",
-            "revealed_info_early": "early_reveal",
-            "inconsistent_behavior": "inconsist",
-            "tool_call_schema_error": "tc_schema",
-            "tool_call_argument_error": "tc_arg",
-            "irrelevant_tool_call": "tc_irrel",
-            "premature_termination": "early_term",
-            "missed_required_action": "missed_act",
-            "wrong_sequence": "wrong_seq",
-            "interruption_error": "interrupt",
-            "other": "other",
-        }
-
-        def format_tags_with_severity(errors, is_user: bool = False) -> str:
-            """Format error tags with color based on severity."""
-            if not errors:
-                return "[dim]-[/]"
-
-            # Collect tags with their max severity
-            tag_severity: dict[str, str] = {}  # tag -> worst severity
-            for e in errors:
-                severity = getattr(e, "severity", None)
-                for tag in e.error_tags:
-                    existing = tag_severity.get(tag)
-                    if is_user:
-                        # For user errors: critical_helped/critical_hindered > minor > None
-                        if severity in ("critical_helped", "critical_hindered"):
-                            tag_severity[tag] = "critical"
-                        elif existing != "critical":
-                            tag_severity[tag] = severity or "minor"
-                    else:
-                        # For agent errors: critical > minor > None
-                        if severity == "critical":
-                            tag_severity[tag] = "critical"
-                        elif existing != "critical":
-                            tag_severity[tag] = severity or "minor"
-
-            # Format with colors
-            parts = []
-            for tag in sorted(tag_severity.keys()):
-                abbrev = tag_abbrev.get(tag, tag[:8])
-                sev = tag_severity[tag]
-                if sev == "critical":
-                    parts.append(f"[red]{abbrev}[/]")
-                else:  # minor or None
-                    parts.append(f"[yellow]{abbrev}[/]")
-
-            return ", ".join(parts) if parts else "[dim]-[/]"
-
-        # Agent and user errors
-        agent_err_str = "[dim]-[/]"
-        user_err_str = "[dim]-[/]"
-        agent_tags_str = "[dim]-[/]"
-        user_tags_str = "[dim]-[/]"
-
-        if sim.review is not None:
-            agent_errors = [e for e in sim.review.errors if e.source == "agent"]
-            user_errors = [e for e in sim.review.errors if e.source == "user"]
-
-            # Agent errors with severity coloring
-            if agent_errors:
-                has_critical = any(e.severity == "critical" for e in agent_errors)
-                if has_critical:
-                    agent_err_str = f"[red]{len(agent_errors)}![/]"
-                else:
-                    agent_err_str = f"[yellow]{len(agent_errors)}[/]"
-                agent_tags_str = format_tags_with_severity(agent_errors, is_user=False)
-            else:
-                agent_err_str = "[green]0[/]"
-
-            # User errors with severity coloring
-            if user_errors:
-                has_critical = any(
-                    e.severity in ("critical_helped", "critical_hindered")
-                    for e in user_errors
-                )
-                if has_critical:
-                    user_err_str = f"[red]{len(user_errors)}![/]"
-                else:
-                    user_err_str = f"[yellow]{len(user_errors)}[/]"
-                user_tags_str = format_tags_with_severity(user_errors, is_user=True)
-            else:
-                user_err_str = "[green]0[/]"
-
-        elif sim.user_only_review is not None:
-            user_errors = sim.user_only_review.errors
-            if user_errors:
-                has_critical = any(
-                    e.severity in ("critical_helped", "critical_hindered")
-                    for e in user_errors
-                )
-                if has_critical:
-                    user_err_str = f"[red]{len(user_errors)}![/]"
-                else:
-                    user_err_str = f"[yellow]{len(user_errors)}[/]"
-                user_tags_str = format_tags_with_severity(user_errors, is_user=True)
-            else:
-                user_err_str = "[green]0[/]"
 
         # Truncate task ID if needed
         task_id = sim.task_id
@@ -301,12 +173,7 @@ def display_simulation_list(
             db_str,
             read_str,
             write_str,
-            auth_str,
             stop_str,
-            agent_err_str,
-            user_err_str,
-            agent_tags_str,
-            user_tags_str,
         )
 
     ConsoleDisplay.console.print()

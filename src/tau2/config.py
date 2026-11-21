@@ -30,8 +30,7 @@ DEFAULT_LLM_ARGS_USER = {"reasoning_effort": "low"}
 TEXT_BENCHMARK_LLM_USER = "openai/gpt-5.5"
 TEXT_BENCHMARK_LLM_ARGS_USER = {"reasoning_effort": "low"}
 
-# LLM judges: communicate-info scoring and NL assertions (reward), and the
-# conversation review / authentication classification (diagnostics only).
+# LLM judges: communicate-info scoring and NL assertions (reward).
 DEFAULT_LLM_JUDGE = "openai/gpt-6-luna"
 DEFAULT_LLM_JUDGE_ARGS = {"reasoning_effort": "medium"}
 
@@ -41,9 +40,13 @@ DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
 DEFAULT_LLM_NL_ASSERTIONS = DEFAULT_LLM_JUDGE
 DEFAULT_LLM_NL_ASSERTIONS_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
 
-# Post-hoc conversation review (--auto-review, `tau2 review`); never affects reward.
-DEFAULT_LLM_REVIEW = DEFAULT_LLM_JUDGE
-DEFAULT_LLM_REVIEW_ARGS = dict(DEFAULT_LLM_JUDGE_ARGS)
+# Rationale and explanation judges of `tau2 assess` (tau2.accountability).
+# The development judge; the judge validation (E5) chooses the final one.
+DEFAULT_LLM_ASSESSMENT_JUDGE = "openai/gpt-6.1-sol"
+DEFAULT_LLM_ASSESSMENT_JUDGE_ARGS = {"reasoning_effort": "medium"}
+# Resamples for the 95% confidence intervals (tasks are resampled).
+DEFAULT_BOOTSTRAP_RESAMPLES = 2000
+DEFAULT_BOOTSTRAP_SEED = 329
 
 # Helper agent of the interactive environment CLI (`make env-cli`).
 DEFAULT_LLM_ENV_INTERFACE = "openai/gpt-6.1-sol"

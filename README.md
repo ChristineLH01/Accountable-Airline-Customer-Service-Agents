@@ -25,7 +25,8 @@ the airline policy and acts on a flight database through tools.
 | Agents | `src/tau2/agent/` | `llm_agent` (the standard tool-calling LLM agent) and `llm_agent_gt` (an oracle agent that is shown the expected actions) |
 | User simulator | `src/tau2/user/` | LLM customer that follows the task scenario, with one of two English caller personas |
 | Orchestrator | `src/tau2/orchestrator/` | Turn-based loop between agent, customer and environment |
-| Evaluator | `src/tau2/evaluator/` | Database end-state check, communicated-information judge, action and NL-assertion checks; optional LLM conversation review |
+| Evaluator | `src/tau2/evaluator/` | τ²-bench's reward, computed during a run: database end-state check, communicated-information judge, action and NL-assertion checks |
+| Assessment | `src/tau2/accountability/` | The project's metrics, computed afterwards against the gold standard: decision, rationale and explanation accuracy, transfers, execution; per-run reports |
 | Runner and CLI | `src/tau2/runner/`, `src/tau2/cli.py` | Batch runs with concurrency, retries, checkpointing and resume; the `tau2` command |
 | Metrics and viewer | `src/tau2/metrics/`, `src/tau2/scripts/` | pass^k metrics, interactive results browser |
 
@@ -52,11 +53,12 @@ cp .env.example .env           # then set OPENROUTER_API_KEY in .env
 uv run tau2 check-data         # verifies the data directory
 ```
 
-Run the agent on one airline task and browse the conversation (a few cents):
+Smoke test: run the agent on one task, assess it with every metric and write
+its report (a few cents):
 
 ```bash
-uv run tau2 run --task-ids 0 --save-to quickstart
-uv run tau2 view --file results/quickstart
+make smoke                     # writes results/smoke/task7_t1/README.md
+uv run tau2 view --file results/smoke/task7_t1
 ```
 
 All models are called through OpenRouter, so one `OPENROUTER_API_KEY` covers
@@ -95,7 +97,7 @@ flag.
 | Agent model | `openai/gpt-6.1-sol`, `reasoning_effort: medium` (`--agent-llm`, `--agent-llm-args`) |
 | Customer (user simulator) model | `openai/gpt-6.1-sol`, `reasoning_effort: low` (`--user-llm`, `--user-llm-args`) |
 | Judges: communicated information, NL assertions | `openai/gpt-6-luna`, `reasoning_effort: medium` (`--communicate-judge` overrides the first) |
-| Conversation review (`--auto-review`, `tau2 review`) | `openai/gpt-6-luna`, `reasoning_effort: medium` (`--review-model`) |
+| Assessment judges (`tau2 assess`) | `openai/gpt-6.1-sol`, `reasoning_effort: medium` (`--judge-model`, `--judge-args`) |
 | Trials / concurrency / seed / max steps | 1 / 3 / 300 / 200 |
 
 OpenRouter rate limits are handled automatically: a rate-limited call waits
@@ -105,30 +107,38 @@ Other commands:
 
 | Command | What it does |
 |---|---|
+| `tau2 assess <runs>` | Assess runs against the gold standard; writes `assessment.json`, `metrics.json` and `README.md` per run (`--no-judges` for the code-only metrics) |
+| `tau2 report <runs> --compare FILE` | Rewrite run reports without calling the judges; compare runs |
 | `tau2 view` | Browse runs: metrics, conversations, tasks, run configuration |
 | `tau2 evaluate-trajs <paths>` | Re-score saved runs (e.g. after editing tasks, with `--fresh-tasks`) |
-| `tau2 review <path>` | LLM review of saved conversations for agent and customer errors |
 | `tau2 domain airline` | Print the airline policy and the tool reference |
 | `tau2 convert-results <path>` | Convert results between one JSON file and a directory of files |
 | `make env-cli` | Use the airline tools directly from a terminal |
 
 ## Evaluation
 
-Each conversation is scored with τ²-bench's reward. A conversation gets 1 only
-if both of these hold (the airline tasks' `reward_basis` is
-`[DB, COMMUNICATE]`):
+Each run is scored twice ([docs/evaluation.md](docs/evaluation.md)):
 
-- **DB**: the final flight database equals the one produced by replaying the
-  task's expected actions. Any sequence of actions that reaches the same end
-  state passes.
-- **COMMUNICATE**: every fact in the task's `communicate_info` was conveyed to
-  the customer, as judged by a semantic LLM judge
-  (`--communicate-scorer substring` uses the original substring match).
+- **τ²-bench's reward**, during the run: 1 only if the final flight database
+  equals the answer key's and every required fact was conveyed (semantic LLM
+  judge), as described in [docs/tau2_reward.md](docs/tau2_reward.md).
+- **The project's assessment**, afterwards (`tau2 assess`), against the gold
+  standard ([docs/gold_standard.md](docs/gold_standard.md)), request by
+  request:
 
-Conversations that end abnormally (too many tool errors, step limit, timeout)
-score 0. pass^k is the probability that all k trials of a task succeed.
-[docs/evaluation.md](docs/evaluation.md) describes the task schema and each
-evaluator.
+| Metric | What it measures | How |
+|---|---|---|
+| Decision accuracy | What the agent *did* on each request: approve, deny, transfer | In code, from the replayed tool calls |
+| Rationale accuracy | Whether it checked every deciding policy condition with the right value | LLM judge on the agent's full record; quotes verified |
+| Explanation accuracy | Whether it told the customer the decision and every required reason, with no false claim | LLM judge on the customer-visible conversation; quotes verified; pass rule in code |
+| Unwarranted transfers | Hand-offs the policy does not require and the customer did not ask for | In code, plus the judge for customer requests |
+| Execution accuracy, task success | Whether approvals were carried out exactly; whether the final database is an accepted end state | In code |
+
+Every rate has a 95% interval from resampling tasks; consistency over trials
+is pass^k of the strict per-conversation score (every decision right, no
+unrequested action and no action against the policy). The
+agent's cost is reported per conversation, in total and per correct decision,
+and its generation time per conversation and in total.
 
 ## Results
 
@@ -137,7 +147,11 @@ tasks, and every conversation with its messages, tool calls, cost, timing,
 termination reason, caller persona and `reward_info`. When the model provider
 returns a reasoning summary, the agent's message records it in
 `reasoning_content`; it is never sent back to the model. `tau2 view` shows the
-metrics and each conversation.
+metrics and each conversation. `tau2 assess` adds `assessment.json`,
+`metrics.json` and a `README.md` with the run's settings, metrics, a per-task
+table and links to the transcripts of conversations with errors
+(`conversations/`); `tau2 report --compare results/comparison.md` compares
+runs.
 
 ## Repository layout
 
@@ -152,14 +166,15 @@ src/tau2/
 ├── orchestrator/            turn-based Orchestrator
 ├── environment/             Environment, toolkit and DB base classes
 ├── domains/airline/         airline data model, tools, environment
-├── evaluator/               reward evaluators and LLM reviewers
+├── evaluator/               τ²-bench reward evaluators (during a run)
+├── accountability/          assessment against the gold standard (after a run), reports
 ├── metrics/                 pass^k and run metrics
 ├── runner/                  build / run / batch layers, checkpointing
 ├── data_model/              messages, tasks, run config, results
-├── scripts/                 view, evaluate-trajs, review, domain doc, check-data
+├── scripts/                 view, evaluate-trajs, domain doc, check-data
 ├── cli.py, config.py, registry.py, run.py
 tests/                       pytest suite (plus a tiny test-only mock domain)
-docs/                        project plan, benchmark changes, gold standard, evaluation, simulations API
+docs/                        project plan, benchmark changes, gold standard, evaluation, τ²-bench reward, simulations API
 ```
 
 ## Development

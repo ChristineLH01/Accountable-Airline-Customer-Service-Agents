@@ -6,8 +6,9 @@ from tau2.config import (
     DEFAULT_LLM_AGENT,
     DEFAULT_LLM_ARGS_AGENT,
     DEFAULT_LLM_ARGS_USER,
+    DEFAULT_LLM_ASSESSMENT_JUDGE,
+    DEFAULT_LLM_ASSESSMENT_JUDGE_ARGS,
     DEFAULT_LLM_LOG_MODE,
-    DEFAULT_LLM_REVIEW,
     DEFAULT_LLM_USER,
     DEFAULT_LOG_LEVEL,
     DEFAULT_MAX_CONCURRENCY,
@@ -215,26 +216,6 @@ def add_run_args(parser):
         help="Automatically resume from existing save file without prompting (for non-interactive runs).",
     )
 
-    # Auto-review mode
-    parser.add_argument(
-        "--auto-review",
-        action="store_true",
-        default=False,
-        help="Automatically run LLM conversation review after each simulation.",
-    )
-    parser.add_argument(
-        "--review-mode",
-        type=str,
-        choices=["full", "user"],
-        default="full",
-        help="Review mode when --auto-review is enabled: 'full' (agent+user errors, default) or 'user' (user simulator only).",
-    )
-    parser.add_argument(
-        "--review-model",
-        type=str,
-        default=DEFAULT_LLM_REVIEW,
-        help=f"OpenRouter model ID used for review calls. Default is {DEFAULT_LLM_REVIEW}.",
-    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -281,9 +262,6 @@ def config_from_args(args: argparse.Namespace) -> RunConfig:
         max_retries=args.max_retries,
         retry_delay=args.retry_delay,
         auto_resume=args.auto_resume,
-        auto_review=args.auto_review,
-        review_mode=args.review_mode,
-        review_model=args.review_model,
     )
     if args.agent_llm_args is not None:
         kwargs["llm_args_agent"] = args.agent_llm_args
@@ -342,10 +320,13 @@ def run_intro():
     cmd_table.add_row("tau2 view", "Browse and inspect simulation results")
     cmd_table.add_row("tau2 domain airline", "Show the airline domain documentation")
     cmd_table.add_row(
-        "tau2 review <path>", "Run LLM-based conversation review on results"
+        "tau2 evaluate-trajs <paths>", "Re-evaluate trajectories and recompute rewards"
     )
     cmd_table.add_row(
-        "tau2 evaluate-trajs <paths>", "Re-evaluate trajectories and recompute rewards"
+        "tau2 assess <runs>", "Assess runs against the gold standard (project metrics)"
+    )
+    cmd_table.add_row(
+        "tau2 report <runs> [--compare FILE]", "Per-run README and run comparison"
     )
     cmd_table.add_row(
         "tau2 convert-results <path>", "Convert results between json and dir formats"
@@ -472,75 +453,80 @@ def main():
     evaluate_parser.add_argument(
         "-o",
         "--output-dir",
-        help="Directory to save updated trajectory files with recomputed rewards. If not provided, only displays metrics.",
+        help="Directory to write the re-scored runs into (each run's results.json, "
+        "keeping the runs' folders); without it, only displays metrics.",
     )
     evaluate_parser.add_argument(
         "--fresh-tasks",
         action="store_true",
-        help="Re-grade against the current task definitions from the data directory instead of the ones embedded in each results file.",
+        help="Re-grade against the current answer keys from the data directory; "
+        "the scenario and initial state embedded in each results file are kept.",
     )
     evaluate_parser.set_defaults(func=lambda args: run_evaluate_trajectories(args))
 
-    # Review command - LLM-based conversation review
-    review_parser = subparsers.add_parser(
-        "review", help="Run LLM-based conversation review on simulation results"
+    # Assess command: the project's metrics against the gold standard
+    assess_parser = subparsers.add_parser(
+        "assess",
+        help="Assess saved runs against the gold standard (decision, rationale "
+        "and explanation accuracy, transfers, execution)",
     )
-    review_parser.add_argument(
-        "path",
-        help="Path to a results.json file or a directory containing results.json files",
+    assess_parser.add_argument(
+        "paths",
+        nargs="+",
+        help="Run folders (with results.json), or folders that contain runs",
     )
-    review_parser.add_argument(
-        "-m",
-        "--mode",
-        type=str,
-        choices=["full", "user"],
-        default="full",
-        help="Review mode: 'full' (agent+user, default) or 'user' (user simulator only)",
-    )
-    review_parser.add_argument(
-        "-o",
-        "--output",
-        type=str,
-        default=None,
-        help="Output path for the reviewed results (only used for single file)",
-    )
-    review_parser.add_argument(
-        "--show-details",
+    assess_parser.add_argument(
+        "--no-judges",
         action="store_true",
-        help="Show detailed review results for each simulation",
+        help="Skip the rationale and explanation judges (no LLM calls)",
     )
-    review_parser.add_argument(
-        "-c",
+    assess_parser.add_argument(
+        "--judge-model",
+        default=DEFAULT_LLM_ASSESSMENT_JUDGE,
+        help=f"OpenRouter model ID of the judges. Default is {DEFAULT_LLM_ASSESSMENT_JUDGE}.",
+    )
+    assess_parser.add_argument(
+        "--judge-args",
+        type=json.loads,
+        default=DEFAULT_LLM_ASSESSMENT_JUDGE_ARGS,
+        help=f"Judge LLM arguments as JSON. Default is '{json.dumps(DEFAULT_LLM_ASSESSMENT_JUDGE_ARGS)}'.",
+    )
+    assess_parser.add_argument(
         "--max-concurrency",
         type=int,
-        default=32,
-        help="Maximum number of concurrent reviews (default: 32)",
+        default=8,
+        help="Conversations assessed at once (default: 8)",
     )
-    review_parser.add_argument(
-        "--limit",
-        type=int,
-        default=None,
-        help="Limit review to first N simulations",
-    )
-    review_parser.add_argument(
+    assess_parser.add_argument(
         "--task-ids",
-        type=str,
         nargs="+",
         default=None,
-        help="Only review simulations for these task IDs",
+        help="Only assess these tasks (the run's report then covers only them)",
     )
-    review_parser.add_argument(
-        "--log-llm",
+    assess_parser.add_argument(
+        "--strict",
         action="store_true",
-        help="Log LLM request/response for each review call",
+        help="Exit with an error if a run has no assessed conversation, or a "
+        "conversation was skipped or its judges failed (used by `make smoke`)",
     )
-    review_parser.add_argument(
-        "--review-model",
-        type=str,
-        default=DEFAULT_LLM_REVIEW,
-        help=f"OpenRouter model ID used for review calls. Default is {DEFAULT_LLM_REVIEW}.",
+    assess_parser.set_defaults(func=lambda args: run_assess(args))
+
+    # Report command: per-run README and comparison of runs
+    report_parser = subparsers.add_parser(
+        "report",
+        help="Write the README and metrics of assessed runs; compare runs",
     )
-    review_parser.set_defaults(func=lambda args: run_review(args))
+    report_parser.add_argument(
+        "paths", nargs="+", help="Assessed run folders, or folders that contain them"
+    )
+    report_parser.add_argument(
+        "--compare",
+        metavar="FILE",
+        default=None,
+        help="Also write a comparison of the runs (in the order found) to FILE, "
+        "e.g. results/comparison.md",
+    )
+    report_parser.set_defaults(func=lambda args: run_report(args))
 
     # Convert results format command
     convert_parser = subparsers.add_parser(
@@ -617,57 +603,102 @@ def run_evaluate_trajectories(args):
     )
 
 
-def run_review(args):
-    """Run LLM-based conversation review."""
+def run_assess(args):
+    """Assess each run and write assessment.json and metrics.json next to it."""
     import sys
-    from pathlib import Path
 
     from loguru import logger
     from rich.console import Console
+    from rich.table import Table
 
-    from tau2.scripts.review_conversation import ReviewMode, find_results_files, review
+    from tau2.accountability.assess import assess_run
+    from tau2.accountability.judges import JudgeSettings
+    from tau2.accountability.metrics import summary_rows
+    from tau2.accountability.report import write_report
 
-    logger.configure(handlers=[{"sink": sys.stderr, "level": "WARNING"}])
-
-    # Find all results files
-    input_path = Path(args.path)
-    results_files = find_results_files(input_path)
-
-    if not results_files:
-        console = Console()
-        console.print(f"[red]No results.json files found in: {args.path}[/red]")
-        sys.exit(1)
-
-    # Run review for each results file
-    mode = ReviewMode.FULL if args.mode == "full" else ReviewMode.USER
+    logger.configure(handlers=[{"sink": sys.stderr, "level": "ERROR"}])
+    runs = _find_runs(args.paths)
+    settings = JudgeSettings(model=args.judge_model, args=args.judge_args)
     console = Console()
-
-    if len(results_files) > 1:
-        console.print(
-            f"\n📁 Found {len(results_files)} results files to review:",
-            style="bold blue",
-        )
-        for i, rf in enumerate(results_files, 1):
-            console.print(f"  {i}. {rf.parent.name}/results.json")
-        console.print()
-
-    for i, results_file in enumerate(results_files):
-        if len(results_files) > 1:
-            console.print(
-                f"\n{'=' * 60}\n[bold cyan]Processing ({i + 1}/{len(results_files)}): {results_file.parent.name}[/bold cyan]\n{'=' * 60}"
+    failed = []
+    for run in runs:
+        console.print(f"[bold]Assessing[/bold] {run}")
+        try:
+            assessment = assess_run(
+                run,
+                use_judges=not args.no_judges,
+                settings=settings,
+                max_concurrency=args.max_concurrency,
+                task_ids=args.task_ids,
             )
-
-        review(
-            results_path=str(results_file),
-            mode=mode,
-            output_path=args.output if len(results_files) == 1 else None,
-            show_details=args.show_details,
-            max_concurrency=args.max_concurrency,
-            limit=args.limit,
-            task_ids=args.task_ids,
-            log_llm=args.log_llm,
-            review_model=args.review_model,
+        except Exception as exc:
+            console.print(f"[red]Could not assess {run}:[/red] {exc}")
+            failed.append(run)
+            continue
+        for reason in assessment.skipped:
+            console.print(f"[yellow]Not assessed:[/yellow] {reason}")
+        judge_failures = [s for s in assessment.simulations if s.judge_error]
+        for sim in judge_failures:
+            console.print(f"[yellow]Judges failed:[/yellow] {sim.simulation_id}")
+        if args.strict and (
+            not assessment.simulations or assessment.skipped or judge_failures
+        ):
+            failed.append(run)
+        metrics = write_report(run, assessment)
+        table = Table(title=str(run), show_header=False)
+        for label, value in summary_rows(metrics):
+            table.add_row(label, value)
+        console.print(table)
+        console.print(
+            f"Wrote assessment.json, metrics.json and README.md in {run}"
+            + (
+                f" (judges: ${metrics['assessment']['judge_spent']:.2f} spent now)"
+                if not args.no_judges
+                else ""
+            )
         )
+    if failed:
+        raise SystemExit(f"Assessment incomplete for: {', '.join(map(str, failed))}")
+
+
+def _find_runs(paths: list[str]) -> list:
+    """Run folders at or under each path; a path that does not exist is also
+    looked up under the results directory (e.g. `smoke/task7_t1`)."""
+    from pathlib import Path
+
+    from tau2.utils.io_utils import find_run_dirs
+    from tau2.utils.utils import RESULTS_DIR
+
+    runs = []
+    for path in paths:
+        candidate = Path(path)
+        if not candidate.exists() and (RESULTS_DIR / path).exists():
+            candidate = RESULTS_DIR / path
+        runs += find_run_dirs(candidate)
+    if not runs:
+        raise SystemExit(f"No runs (folders with results.json) at {paths}")
+    return runs
+
+
+def run_report(args):
+    """Rewrite the reports of assessed runs, and optionally compare them."""
+    from pathlib import Path
+
+    from tau2.accountability.assess import ASSESSMENT_FILE
+    from tau2.accountability.report import comparison_markdown, write_report
+
+    runs = _find_runs(args.paths)
+    assessed = [run for run in runs if (run / ASSESSMENT_FILE).exists()]
+    for run in sorted(set(runs) - set(assessed)):
+        print(f"Not assessed yet (run `tau2 assess {run}`): {run}")
+    for run in assessed:
+        write_report(run)
+        print(f"Wrote {run / 'README.md'}")
+    if args.compare and assessed:
+        out = Path(args.compare)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(comparison_markdown(assessed), encoding="utf-8")
+        print(f"Wrote {out}")
 
 
 def run_convert_results(args):

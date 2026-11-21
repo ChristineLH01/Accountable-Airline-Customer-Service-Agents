@@ -12,13 +12,14 @@ tests/
 ├── test_environment.py            # Environment base class, state replay
 ├── test_run.py                    # Run API, registry options, offline scripted run
 ├── test_tasks.py                  # Task loading/validation
-├── test_checkpoint.py             # Save/resume of batch runs
+├── test_checkpoint.py             # Save/resume of batch runs; resume refuses changed prompts
 ├── test_results_format.py         # json/dir results formats
 ├── test_evaluate_trajectories.py  # Re-scoring saved runs
-├── test_review_model.py           # Conversation review wiring
 ├── test_cli_output.py             # --help output, --dry-run config
 ├── test_llm_utils*.py, test_utils.py
 ├── test_evaluator/                # Communicate-info scoring (semantic judge, substring)
+├── test_accountability/           # Assessment: gold actions score perfectly on all 50 tasks,
+│                                  #   decision statuses, E4, judge grading rules (fake judge), metrics, reports
 ├── test_runner/test_batch.py      # Batch loop: trials, checkpointing, resume, fatal errors
 └── test_domains/
     ├── test_airline/              # Airline tools; pinned agent/user prompts

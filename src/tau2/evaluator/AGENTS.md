@@ -2,10 +2,12 @@
 
 ## Overview
 
-The evaluator module scores simulation runs. Each evaluator is a
-classmethod-only class that takes a task and a message trajectory
-(`list[Message]`) and returns a `RewardInfo`. User-facing documentation:
-`docs/evaluation.md`.
+The evaluator module computes τ²-bench's reward while a run is made. Each
+evaluator is a classmethod-only class that takes a task and a message
+trajectory (`list[Message]`) and returns a `RewardInfo`. User-facing
+documentation: `docs/tau2_reward.md`. The project's assessment against the
+gold standard, computed afterwards from saved runs, is a separate package,
+`src/tau2/accountability/` (`docs/evaluation.md`).
 
 ## Architecture
 
@@ -64,7 +66,7 @@ and `tau2.scripts.evaluate_trajectories` (`tau2 evaluate-trajs`,
    fresh env to derive the target DB hash and compares it with the predicted
    DB hash. Other trajectories producing an equivalent end state also pass.
    The agent must match those specific calls only when `RewardType.ACTION` is
-   in `reward_basis` (no airline task uses it). See `docs/evaluation.md`.
+   in `reward_basis` (no airline task uses it). See `docs/tau2_reward.md`.
 
 6. **The environment evaluator rebuilds environments**:
    `EnvironmentEvaluator.calculate_reward()` takes an `environment_constructor`
@@ -87,17 +89,6 @@ and `tau2.scripts.evaluate_trajectories` (`tau2 evaluate-trajs`,
 
 8. **NL assertions require LLM calls**: `NLAssertionsEvaluator` calls
    `DEFAULT_LLM_NL_ASSERTIONS` from `config.py`. Experimental.
-
-9. **Conversation review never affects reward**: `reviewer.py`
-   (`review_simulation`, `ReviewMode`), `review_llm_judge.py`
-   (`ConversationReviewer`), `review_llm_judge_user_only.py`
-   (`UserOnlyReviewer`) and `auth_classifier.py` (`AuthenticationClassifier`)
-   produce qualitative diagnostics (`SimulationRun.review`,
-   `user_only_review`, `auth_classification`) for `tau2 run --auto-review`
-   and `tau2 review`. They use `DEFAULT_LLM_REVIEW`
-   (`openai/gpt-6-luna`, with `DEFAULT_LLM_REVIEW_ARGS`) unless `--review-model`
-   is given. Keep them out of
-   `evaluate_simulation()`.
 
 ## Tests
 

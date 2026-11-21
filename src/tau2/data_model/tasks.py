@@ -122,7 +122,7 @@ class Action(BaseModel):
     - `EvaluationCriteria.actions`: one reference trajectory replayed to
       derive the target DB end state. Not a per-call requirement on the
       agent unless `RewardType.ACTION` is in `reward_basis`. See
-      `docs/evaluation.md`.
+      `docs/tau2_reward.md`.
     - `InitialState.initialization_actions`: replayed before the
       simulation to set up the initial state.
 
@@ -257,7 +257,7 @@ class RewardType(str, Enum):
       makes the action list a hard requirement — promotes it to the
       assumed-unique correct trajectory. Not used by the airline tasks.
 
-    See `docs/evaluation.md`.
+    See `docs/tau2_reward.md`.
     """
 
     DB = "DB"
@@ -371,7 +371,7 @@ class EvaluationCriteria(BaseModel):
     populated fields run as diagnostics only. In particular, `actions`
     is one reference trajectory used to derive the target DB end state
     — not a per-call requirement on the agent unless `RewardType.ACTION`
-    is in `reward_basis`. See `docs/evaluation.md`.
+    is in `reward_basis`. See `docs/tau2_reward.md`.
     """
 
     actions: Annotated[

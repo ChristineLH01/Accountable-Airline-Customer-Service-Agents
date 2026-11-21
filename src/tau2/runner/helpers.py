@@ -2,11 +2,14 @@
 Helper functions for task loading, run configuration, and metadata.
 """
 
+import hashlib
+import json
 from typing import Optional
 
 from tau2.data_model.simulation import (
     AgentInfo,
     Info,
+    PromptInfo,
     RunConfig,
     UserInfo,
 )
@@ -113,6 +116,55 @@ def make_run_name(config: RunConfig) -> str:
     )
 
 
+def _sha256(value) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def get_prompt_info(domain: str, config: Optional[RunConfig] = None) -> PromptInfo:
+    """The agent policy text and the user simulator scaffold a run uses; with a
+    config, also digests of the agent's system prompt (for the run's first task)
+    and of its tool schemas."""
+    from tau2.runner.build import agent_domain_policy, build_agent, build_environment
+    from tau2.user.guidelines import GUIDELINE_TEMPLATE_VERSION, simulation_guidelines
+    from tau2.user.personas import persona_catalog_path
+
+    environment = build_environment(domain)
+    policy = agent_domain_policy(environment)
+    agent_prompt = tools = None
+    if config is not None:
+        tools = _sha256([t.openai_schema for t in environment.get_tools()])
+        try:
+            tasks = select_run_tasks(config)
+            agent = build_agent(
+                config.agent,
+                environment,
+                llm=config.llm_agent,
+                llm_args=config.llm_args_agent,
+                task=tasks[0] if tasks else None,
+            )
+            prompt = getattr(agent, "system_prompt", None)
+            agent_prompt = _sha256(prompt) if prompt else None
+        except Exception:  # an agent that cannot be built here records no digest
+            agent_prompt = None
+    catalog = persona_catalog_path(domain)
+    scaffold = json.dumps(
+        [
+            simulation_guidelines(use_tools=False),
+            simulation_guidelines(use_tools=True),
+            catalog.read_text(encoding="utf-8") if catalog.exists() else None,
+        ]
+    )
+    return PromptInfo(
+        agent_policy=policy,
+        agent_policy_sha256=hashlib.sha256(policy.encode()).hexdigest(),
+        user_guidelines_version=GUIDELINE_TEMPLATE_VERSION,
+        user_guidelines_sha256=hashlib.sha256(scaffold.encode()).hexdigest(),
+        agent_system_prompt_sha256=agent_prompt,
+        tools_sha256=tools,
+    )
+
+
 def get_info(config: RunConfig) -> Info:
     """Create an Info object for storing run configuration metadata.
 
@@ -134,6 +186,7 @@ def get_info(config: RunConfig) -> Info:
     )
     environment_info = get_environment_info(config.domain, include_tool_info=False)
     return Info(
+        prompts=get_prompt_info(config.domain, config),
         git_commit=get_commit_hash(),
         num_trials=config.num_trials,
         max_steps=config.max_steps,

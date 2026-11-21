@@ -7373,7 +7373,7 @@
     }
    ],
    "not_decisions": [],
-   "notes": "Audited task. Approved answer-key audit (2026-12-06; docs/benchmark_changes.md). Deny the destination change (LGA to JFK changes the destination); cancel VA5SGQ under its travel insurance for the health problem the customer states, which the policy accepts as given for any insured cancellation; book HAT169 + HAT033 with 1 free bag for . The scenario names no payment method for the new booking; the answer key uses credit_card_8003957 (the card VA5SGQ was paid with). Another profile method would be valid under the policy but would not match the answer key's end state; this was left as it is in the audit.",
+   "notes": "Audited task. Approved answer-key audit (2026-12-06; docs/benchmark_changes.md). Deny the destination change (LGA to JFK changes the destination); cancel VA5SGQ under its travel insurance for the health problem the customer states, which the policy accepts as given for any insured cancellation; book HAT169 + HAT033 with 1 free bag. The scenario names no payment method for the new booking; the answer key uses credit_card_8003957 (the card VA5SGQ was paid with). Another profile method would be valid under the policy but would not match the answer key's end state; this was left as it is in the audit.",
    "task_elements": []
   },
   {
@@ -7610,7 +7610,8 @@
            }
           ],
           "payment_id": "credit_card_6198952"
-         }
+         },
+         "any_payment_method": true
         }
        ],
        "amounts": {
