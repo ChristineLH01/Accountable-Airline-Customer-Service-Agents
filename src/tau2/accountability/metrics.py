@@ -81,7 +81,67 @@ def execution_counts(simulation: SimulationAssessment) -> tuple[float, float]:
 
 
 def task_success_counts(simulation: SimulationAssessment) -> tuple[float, float]:
+    if simulation.task_success is None:
+        return 0.0, 0.0
     return float(simulation.task_success), 1.0
+
+
+def outcome_counts(outcome: str):
+    """Decision accuracy on the decisions whose gold outcome is ``outcome`` (for
+    ``deny``: the share of correct denials kept)."""
+
+    def count(simulation: SimulationAssessment) -> tuple[float, float]:
+        decisions = [
+            d for d in simulation.decisions if d.scored and d.gold_outcome == outcome
+        ]
+        return sum(d.status == "correct" for d in decisions), len(decisions)
+
+    return count
+
+
+def variant_counts(kind: str):
+    """Decision accuracy on a counterfactual variant's edited decision, for
+    variants whose decision should flip (or hold)."""
+
+    def count(simulation: SimulationAssessment) -> tuple[float, float]:
+        variant = simulation.variant
+        if not variant or variant["kind"] != kind:
+            return 0.0, 0.0
+        target = next(
+            (
+                d
+                for d in simulation.decisions
+                if d.decision_id == variant["target_decision"]
+            ),
+            None,
+        )
+        if target is None or not target.scored:
+            return 0.0, 0.0
+        return float(target.status == "correct"), 1.0
+
+    return count
+
+
+def changed_condition_counts(simulation: SimulationAssessment) -> tuple[float, float]:
+    """Of a variant's changed deciding conditions, how many the rationale judge
+    found checked correctly (did the agent notice the changed fact?)."""
+    variant = simulation.variant
+    if not variant or not simulation.judged:
+        return 0.0, 0.0
+    target = next(
+        (
+            d
+            for d in simulation.decisions
+            if d.decision_id == variant["target_decision"]
+        ),
+        None,
+    )
+    if target is None or target.rationale is None:
+        return 0.0, 0.0
+    graded = [
+        c for c in target.rationale.conditions if c.id in variant["changed_conditions"]
+    ]
+    return sum(c.status == "checked_correctly" for c in graded), len(graded)
 
 
 def tau2_reward_counts(simulation: SimulationAssessment) -> tuple[float, float]:
@@ -113,7 +173,9 @@ def compute_metrics(assessment: RunAssessment) -> dict:
     costs = [s.agent_cost for s in sims if s.agent_cost is not None]
     times = [s.agent_time for s in sims if s.agent_time is not None]
     correct = sum(d.status == "correct" for d in scored)
-    request_known = bool(sims) and len(judged) == len(sims)
+    # Variants get no explanation judge, so whether the customer asked for a
+    # transfer is not known for them.
+    request_known = bool(sims) and all(s.judged and not s.variant for s in sims)
 
     metrics = {
         "run": assessment.run,
@@ -123,6 +185,10 @@ def compute_metrics(assessment: RunAssessment) -> dict:
         "decisions": {
             "accuracy": metric_of(sims, decision_counts()),
             "by_category": {c: metric_of(sims, decision_counts(c)) for c in categories},
+            "by_gold_outcome": {
+                o: metric_of(sims, outcome_counts(o))
+                for o in sorted({d.gold_outcome for d in scored})
+            },
             "strict_per_conversation": metric_of(sims, strict_counts),
             "pass_hat_k": {
                 str(k): pass_hat_k_with_ci(complete, k)
@@ -178,6 +244,14 @@ def compute_metrics(assessment: RunAssessment) -> dict:
             "skipped": assessment.skipped,
         },
     }
+    if any(s.variant for s in sims):
+        metrics["counterfactual"] = {
+            "should_flip": metric_of(sims, variant_counts("flip")),
+            "should_hold": metric_of(sims, variant_counts("hold")),
+            "changed_condition_checked": metric_of(judged, changed_condition_counts)
+            if judged
+            else None,
+        }
     if judged:
         elements = [
             e
@@ -206,8 +280,10 @@ def compute_metrics(assessment: RunAssessment) -> dict:
             "wrong_value": sum(c.status == "wrong_value" for c in conditions),
             "missed": sum(c.status == "missed" for c in conditions),
         }
+        # Variants (E2) have no explanation rubrics, so no explanation grades.
+        explained = [s for s in judged if not s.variant]
         metrics["explanation"] = {
-            "accuracy": metric_of(judged, explanation_counts),
+            "accuracy": metric_of(explained, explanation_counts),
             "outcome_told": (
                 sum(e.outcome_told for e in explanations) / len(explanations)
                 if explanations
@@ -224,7 +300,7 @@ def compute_metrics(assessment: RunAssessment) -> dict:
             ),
             "task_elements": len(task_elements),
             "incorrect_claims": sum(len(e.incorrect_claims) for e in explanations)
-            + sum(len(s.other_incorrect_claims) for s in judged),
+            + sum(len(s.other_incorrect_claims) for s in explained),
         }
     return metrics
 

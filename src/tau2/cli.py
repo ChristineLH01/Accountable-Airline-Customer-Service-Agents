@@ -504,6 +504,13 @@ def main():
         help="Only assess these tasks (the run's report then covers only them)",
     )
     assess_parser.add_argument(
+        "--repeat-label",
+        default=None,
+        help="Judge the run again into assessment_<label>.json (own judge cache; "
+        "the main assessment and report are untouched), to measure judge "
+        "repeatability",
+    )
+    assess_parser.add_argument(
         "--strict",
         action="store_true",
         help="Exit with an error if a run has no assessed conversation, or a "
@@ -527,6 +534,28 @@ def main():
         "e.g. results/comparison.md",
     )
     report_parser.set_defaults(func=lambda args: run_report(args))
+
+    # Judge validation: sample conversations, write packets, score agreement
+    validate_parser = subparsers.add_parser(
+        "validate-judges",
+        help="Judge validation: sample assessed conversations and write the "
+        "judges' prompts for reference graders, or score the judge's agreement",
+    )
+    validate_sub = validate_parser.add_subparsers(dest="step", required=True)
+    sample_parser = validate_sub.add_parser("sample", help="Sample and write packets")
+    sample_parser.add_argument("runs", nargs="+", help="Assessed run folders")
+    sample_parser.add_argument("--per-run", type=int, default=20)
+    sample_parser.add_argument("--seed", type=int, default=329)
+    sample_parser.add_argument("--out", required=True, help="Output folder")
+    repeat_parser = validate_sub.add_parser(
+        "repeat", help="Judge the sampled conversations a second time"
+    )
+    repeat_parser.add_argument("out", help="The folder written by `sample`")
+    repeat_parser.add_argument("--label", default="repeat2")
+    score_parser = validate_sub.add_parser("score", help="Score agreement")
+    score_parser.add_argument("out", help="The folder written by `sample`")
+    score_parser.add_argument("--repeat-label", default="repeat2")
+    validate_parser.set_defaults(func=lambda args: run_validate_judges(args))
 
     # Convert results format command
     convert_parser = subparsers.add_parser(
@@ -630,6 +659,7 @@ def run_assess(args):
                 settings=settings,
                 max_concurrency=args.max_concurrency,
                 task_ids=args.task_ids,
+                label=args.repeat_label,
             )
         except Exception as exc:
             console.print(f"[red]Could not assess {run}:[/red] {exc}")
@@ -644,6 +674,17 @@ def run_assess(args):
             not assessment.simulations or assessment.skipped or judge_failures
         ):
             failed.append(run)
+        if args.repeat_label:
+            # A repeat judging never touches the main assessment and report.
+            from tau2.accountability.assess import labelled
+            from tau2.accountability.metrics import compute_metrics
+
+            metrics = compute_metrics(assessment)
+            console.print(
+                f"Wrote {labelled('assessment.json', args.repeat_label)} in {run} "
+                f"(judges: ${metrics['assessment']['judge_spent']:.2f} spent now)"
+            )
+            continue
         metrics = write_report(run, assessment)
         table = Table(title=str(run), show_header=False)
         for label, value in summary_rows(metrics):
@@ -699,6 +740,28 @@ def run_report(args):
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(comparison_markdown(assessed), encoding="utf-8")
         print(f"Wrote {out}")
+
+
+def run_validate_judges(args):
+    """Sample conversations for judge validation, or score the agreement."""
+    from pathlib import Path
+
+    from tau2.accountability import validation
+
+    if args.step == "repeat":
+        items = json.loads((Path(args.out) / validation.SAMPLE_FILE).read_text())
+        validation.repeat_judging(items, args.label)
+        print(f"Judged {len(items)} sampled conversations again ({args.label})")
+        return
+    if args.step == "sample":
+        runs = _find_runs(args.runs)
+        items = validation.sample(runs, args.per_run, args.seed)
+        validation.write_packets(items, Path(args.out))
+        print(f"Wrote {len(items)} conversations' packets to {args.out}")
+        return
+    result = validation.score(Path(args.out), args.repeat_label)
+    (Path(args.out) / "agreement.json").write_text(json.dumps(result, indent=1))
+    print(json.dumps(result, indent=1))
 
 
 def run_convert_results(args):

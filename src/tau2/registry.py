@@ -13,6 +13,10 @@ from tau2.domains.airline.environment import get_tasks as airline_domain_get_tas
 from tau2.domains.airline.environment import (
     get_tasks_split as airline_domain_get_tasks_split,
 )
+from tau2.domains.airline.experiments import (
+    get_counterfactual_tasks,
+    get_pressure_tasks,
+)
 from tau2.environment.environment import Environment
 from tau2.user.user_simulator import UserSimulator
 from tau2.user.user_simulator_base import HalfDuplexUser
@@ -249,6 +253,9 @@ try:
         "airline",
         get_task_splits=airline_domain_get_tasks_split,
     )
+    # Consistency experiments (E2, E3), built from the airline tasks.
+    registry.register_tasks(get_counterfactual_tasks, "airline_counterfactual")
+    registry.register_tasks(get_pressure_tasks, "airline_pressure")
 
 except Exception as e:
     logger.error(f"Error initializing registry: {str(e)}")

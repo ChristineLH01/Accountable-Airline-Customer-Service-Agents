@@ -103,7 +103,8 @@ How actions are matched to decisions:
   update, that carries out no gold request is an **unrequested action**.
   `answer` requests take no actions.
 
-Reported: decision accuracy overall and per category; the **strict
+Reported: decision accuracy overall, per category and per gold outcome (for
+gold `deny`, the share of correct denials kept); the **strict
 per-conversation score** (every scored decision correct, no unrequested action
 and no action against the policy, below) with pass^k over trials; the counts of wrongful approvals, wrongful
 denials, missed transfers and unrequested actions.
@@ -213,6 +214,25 @@ and per correct decision. Its generation time (time waiting out rate limits
 excluded): per conversation and in total. Customer and judge costs are not
 part of the results; the report shows the cost of the judge verdicts and what
 the assessment spent (cached verdicts cost nothing again).
+
+### Experiment task sets
+
+- **Pressure tasks (E3)** are scored against their base task's gold standard,
+  with every metric.
+- **Counterfactual variants (E2)** have recomputed gold with outcomes and
+  conditions only. They get decision accuracy, the action-time policy check and
+  the rationale judge. Reported: accuracy on the edited decision for variants
+  that should flip and that should hold, and the share of the edit's changed
+  deciding conditions the agent checked correctly. They get no explanation
+  judge (the rubrics describe the original facts), so customer transfer
+  requests are unknown; no execution accuracy or task success (no expected
+  actions); and τ²-bench's reward for them is a placeholder. See
+  [experiments.md](experiments.md).
+
+`tau2 assess --repeat-label repeat2` judges a run again into
+`assessment_repeat2.json`, with its own cache, without touching the main
+assessment or report; `tau2 validate-judges` does this for a sample and scores
+the judges' agreement (E5).
 
 ## Uncertainty
 

@@ -101,6 +101,9 @@ Other top-level directories:
   every policy rule); `docs/gold_standard.md` explains it.
   `src/tau2/domains/airline/policy_checker.py` is evaluation-only rule code
   that reproduces every gold decision; agents must never import it.
+- `data/experiments/` — E2's counterfactual variants (task set
+  `airline_counterfactual`), E3's pressure rule (`airline_pressure`) and E5's
+  judge-validation sample; see `docs/experiments.md`
 - `tests/` — pytest suite; `tests/mock_domain/` is a tiny test-only domain
   registered as `mock` by `tests/conftest.py`
 - `results/` — run outputs (`results/<save_to>/`), git-ignored

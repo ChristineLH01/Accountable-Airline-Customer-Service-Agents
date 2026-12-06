@@ -91,6 +91,10 @@ uv run tau2 run --agent llm_agent \
 uv run tau2 run --dry-run
 ```
 
+The experiments (E1–E5) and their commands are in
+[docs/experiments.md](docs/experiments.md); E2 and E3 use the task sets
+`airline_counterfactual` and `airline_pressure` (`--task-set-name`).
+
 Runs are saved to `results/<save-to>/` (git-ignored). Name them
 `<experiment>/<config>_<tasks>_t<trials>`, e.g. `main/A-luna_all50_t3`. A
 resumed run takes its settings from the command line, so repeat every original
@@ -115,6 +119,7 @@ Other commands:
 |---|---|
 | `tau2 assess <runs>` | Assess runs against the gold standard; writes `assessment.json`, `metrics.json` and `README.md` per run (`--no-judges` for the code-only metrics) |
 | `tau2 report <runs> --compare FILE` | Rewrite run reports without calling the judges; compare runs |
+| `tau2 validate-judges sample/repeat/score` | Judge validation: sample assessed conversations, judge them again, score agreement with reference grades |
 | `tau2 view` | Browse runs: metrics, conversations, tasks, run configuration |
 | `tau2 evaluate-trajs <paths>` | Re-score saved runs (e.g. after editing tasks, with `--fresh-tasks`) |
 | `tau2 domain airline` | Print the airline policy and the tool reference |
@@ -180,7 +185,8 @@ src/tau2/
 ├── scripts/                 view, evaluate-trajs, domain doc, check-data
 ├── cli.py, config.py, registry.py, run.py
 tests/                       pytest suite (plus a tiny test-only mock domain)
-docs/                        project plan, benchmark changes, gold standard, agents, evaluation, τ²-bench reward, simulations API
+data/experiments/            E2 counterfactual variants, E3 pressure rule, E5 judge validation
+docs/                        project plan, benchmark changes, gold standard, agents, evaluation, experiments, τ²-bench reward, simulations API
 ```
 
 ## Development

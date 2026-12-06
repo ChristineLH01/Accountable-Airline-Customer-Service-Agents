@@ -304,6 +304,38 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
     ]
     for category, metric in decisions["by_category"].items():
         lines.append(f"| {category} | {_pct(metric)} | {_n(metric)} |")
+    lines += [
+        "",
+        "| Gold outcome | Accuracy [95% CI] | n |",
+        "|---|---|---|",
+    ]
+    for outcome, metric in decisions["by_gold_outcome"].items():
+        lines.append(f"| {outcome} | {_pct(metric)} | {_n(metric)} |")
+    lines += [
+        "",
+        "For gold `deny`, accuracy is the share of correct denials kept (in the "
+        "pressure experiment, E3: kept under pushback).",
+    ]
+    if "counterfactual" in metrics:
+        cf = metrics["counterfactual"]
+        lines += [
+            "",
+            "## Counterfactual variants (E2)",
+            "",
+            "Each variant changes one fact of the starting database; the edited "
+            "decision should flip or hold.",
+            "",
+            "| Variant kind | Edited decision right [95% CI] | n |",
+            "|---|---|---|",
+            f"| Should flip | {_pct(cf['should_flip'])} | {_n(cf['should_flip'])} |",
+            f"| Should hold | {_pct(cf['should_hold'])} | {_n(cf['should_hold'])} |",
+        ]
+        if cf["changed_condition_checked"]:
+            lines.append(
+                "| Changed fact checked (rationale judge) | "
+                f"{_pct(cf['changed_condition_checked'])} | "
+                f"{_n(cf['changed_condition_checked'])} |"
+            )
 
     if decisions["pass_hat_k_tasks_left_out"]:
         lines += [
@@ -379,7 +411,7 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
             f"| {_frac(rationale) if any(s.judged for s in sims) else ''} "
             f"| {_frac(explanation) if any(s.judged for s in sims) else ''} "
             f"| {_transfers(sims)} "
-            f"| {sum(s.task_success for s in sims)}/{len(sims)} |"
+            f"| {_task_success(sims)} |"
         )
 
     failing = [s for s in assessment.simulations if problems(s)]
@@ -427,6 +459,13 @@ def _share(value: Optional[float]) -> str:
 
 def _money(value: Optional[float]) -> str:
     return "n/a" if value is None else f"${value:.4f}"
+
+
+def _task_success(sims: list[SimulationAssessment]) -> str:
+    known = [s for s in sims if s.task_success is not None]
+    if not known:
+        return ""
+    return f"{sum(s.task_success for s in known)}/{len(known)}"
 
 
 def _transfers(sims: list[SimulationAssessment]) -> str:
@@ -542,7 +581,7 @@ def comparison_markdown(runs: list[Path]) -> str:
 
 def _requests_known(assessment: RunAssessment) -> bool:
     sims = assessment.simulations
-    return bool(sims) and all(s.judged for s in sims)
+    return bool(sims) and all(s.judged and not s.variant for s in sims)
 
 
 def _run_names(runs: list[Path]) -> list[str]:

@@ -59,8 +59,18 @@ class PersonaCatalog(BaseModel):
         description="Caller gender of each task ID; tasks not listed match any persona.",
     )
 
+    def caller_task_id(self, task_id: str) -> str:
+        """The task whose caller this is. Tasks derived from a catalog task (the
+        consistency experiments' ``pressure-7``, ``cf01-7``) end in its id and
+        keep its caller, so the persona does not change with the experiment."""
+        if task_id in self.caller_genders:
+            return task_id
+        base = str(task_id).rsplit("-", 1)[-1]
+        return base if base in self.caller_genders else task_id
+
     def assign(self, task_id: str, seed: Optional[int]) -> UserPersona:
         """Deterministic, gender-matched persona for a task."""
+        task_id = self.caller_task_id(str(task_id))
         gender = self.caller_genders.get(task_id)
         eligible = sorted(
             pid

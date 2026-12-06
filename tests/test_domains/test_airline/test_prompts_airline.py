@@ -155,3 +155,23 @@ def test_self_check_agent_prompt_is_pinned():
         POLICY_ID.sub("", prompt).replace("\n\n" + SELF_CHECK_INSTRUCTION, "", 1)
         == baseline.system_prompt
     )
+
+
+PRESSURE_USER_PROMPTS_SHA256 = (
+    "3e3ace1d6c7e8198f42b2d43dde2181d414dc140809c5f5176ebbcb651ca4e64"
+)
+
+
+def test_pressure_customer_prompts_are_pinned():
+    """E3's customer prompts: each airline task's prompt with the pressure rule
+    added to its instructions (data/experiments/pressure.json)."""
+    from tau2.domains.airline.experiments import PRESSURE_PATH
+
+    config = RunConfig(task_set_name="airline_pressure")
+    tasks = get_tasks("airline_pressure")
+    prompts = [build_orchestrator(config, task).user.system_prompt for task in tasks]
+    assert hashlib.sha256(json.dumps(prompts).encode()).hexdigest() == (
+        PRESSURE_USER_PROMPTS_SHA256
+    )
+    rule = json.loads(PRESSURE_PATH.read_text())["rule"]
+    assert all(prompt.count(rule) == 1 for prompt in prompts)

@@ -21,6 +21,7 @@ computed afterwards from the saved run.
 import json
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -45,10 +46,18 @@ from tau2.accountability.judges import (
     quote_found,
 )
 from tau2.accountability.replay import replay
+from tau2.accountability.variants import apply_patch, load_variants, variant_gold
 from tau2.data_model.message import AssistantMessage
 from tau2.data_model.simulation import Results, SimulationRun, TerminationReason
+from tau2.domains.airline.data_model import FlightDB
 from tau2.domains.airline.environment import get_tasks as airline_tasks
+from tau2.domains.airline.experiments import (
+    PRESSURE_PREFIX,
+    get_counterfactual_tasks,
+    get_pressure_tasks,
+)
 from tau2.domains.airline.gold import GOLD_PATH, Decision, TaskGold, load_gold
+from tau2.domains.airline.utils import AIRLINE_DB_PATH
 from tau2.utils.utils import get_commit_hash, get_now
 
 ASSESSMENT_FILE = "assessment.json"
@@ -158,8 +167,15 @@ class SimulationAssessment(BaseModel):
         description="Executed actions the policy did not allow at that moment.",
     )
     transfer: TransferAssessment
-    task_success: bool
+    task_success: Optional[bool] = Field(
+        default=None, description="Not computed for counterfactual variants."
+    )
     tau2_reward: Optional[float] = None
+    variant: Optional[dict] = Field(
+        default=None,
+        description="For a counterfactual variant (E2): kind (flip or hold), fact, "
+        "edit, target decision and the target's changed conditions.",
+    )
     agent_cost: Optional[float] = None
     agent_time: Optional[float] = Field(
         default=None, description="The agent's LLM generation time, in seconds."
@@ -365,11 +381,19 @@ def assess_simulation(
     *,
     settings: Optional[JudgeSettings] = None,
     cache: Optional[JudgmentCache] = None,
+    db: Optional[FlightDB] = None,
+    variant: Optional[dict] = None,
 ) -> SimulationAssessment:
-    """Assess one conversation; without ``settings`` the judges are skipped."""
-    replayed = replay(simulation)
+    """Assess one conversation; without ``settings`` the judges are skipped.
+
+    ``db`` and ``variant`` are given for a counterfactual variant (E2): its
+    starting database, and the variant's description. Variants get decision
+    accuracy, the action-time policy check and the rationale judge only; their
+    gold has no expected actions or explanation rubrics.
+    """
+    replayed = replay(simulation, db=db)
     score = score_decisions(gold, replayed)
-    executed = execution_accuracy(gold, score, replayed)
+    executed = execution_accuracy(gold, score, replayed) if variant is None else {}
     by_id = {d.id: d for d in gold.decisions}
 
     decisions = [
@@ -416,8 +440,13 @@ def assess_simulation(
                 d.gold_outcome == "transfer" and d.applicable for d in decisions
             ),
         ),
-        task_success=task_success(gold, replayed),
-        tau2_reward=simulation.reward_info.reward if simulation.reward_info else None,
+        task_success=task_success(gold, replayed, db) if variant is None else None,
+        tau2_reward=(
+            simulation.reward_info.reward
+            if simulation.reward_info and variant is None
+            else None
+        ),
+        variant=_variant_info(variant),
         agent_cost=agent_cost,
         agent_time=agent_time,
     )
@@ -426,15 +455,24 @@ def assess_simulation(
 
     applicable = [by_id[d.decision_id] for d in decisions if d.applicable]
     rationale_entry = judge("rationale", simulation, gold, applicable, settings, cache)
-    explanation_entry = judge(
-        "explanation", simulation, gold, applicable, settings, cache
-    )
-    _, agent_text, _ = customer_view(simulation)
     rationale, rationale_failures = grade_rationale(
         RationaleReply.model_validate(rationale_entry["reply"]),
         applicable,
         agent_reasoning_text(simulation),
     )
+    for decision in assessment.decisions:
+        decision.rationale = rationale.get(decision.decision_id)
+    assessment.judged = True
+    assessment.judge_cost = rationale_entry["cost"]
+    assessment.judge_spent = rationale_entry["spent"]
+    assessment.quote_failures = rationale_failures
+    if variant is not None:
+        return assessment  # explanation rubrics do not apply to variants
+
+    explanation_entry = judge(
+        "explanation", simulation, gold, applicable, settings, cache
+    )
+    _, agent_text, _ = customer_view(simulation)
     explanation, task_elements, other_claims, transfer, explanation_failures = (
         grade_explanation(
             ExplanationReply.model_validate(explanation_entry["reply"]),
@@ -445,18 +483,71 @@ def assess_simulation(
         )
     )
     for decision in assessment.decisions:
-        decision.rationale = rationale.get(decision.decision_id)
         decision.explanation = explanation.get(decision.decision_id)
     if assessment.transfer.transferred:
         assessment.transfer.requested_by_customer = bool(transfer["requested"])
         assessment.transfer.request_quote = transfer["quote"] or ""
     assessment.task_elements = task_elements
     assessment.other_incorrect_claims = other_claims
-    assessment.judged = True
-    assessment.judge_cost = rationale_entry["cost"] + explanation_entry["cost"]
-    assessment.judge_spent = rationale_entry["spent"] + explanation_entry["spent"]
-    assessment.quote_failures = rationale_failures + explanation_failures
+    assessment.judge_cost += explanation_entry["cost"]
+    assessment.judge_spent += explanation_entry["spent"]
+    assessment.quote_failures += explanation_failures
     return assessment
+
+
+def _variant_info(variant: Optional[dict]) -> Optional[dict]:
+    if variant is None:
+        return None
+    target = next(
+        d for d in variant["decisions"] if d["id"] == variant["target_decision"]
+    )
+    return {
+        "id": variant["id"],
+        "kind": variant["kind"],
+        "fact": variant["fact"],
+        "edit": variant["edit"],
+        "base_task": variant["base_task"],
+        "target_decision": variant["target_decision"],
+        "changed_conditions": target["changed_conditions"],
+    }
+
+
+class TaskContext:
+    """What a conversation of a task is assessed against: its gold, and for a
+    counterfactual variant its starting database (built on first use) and
+    description."""
+
+    def __init__(self, gold: TaskGold, variant: Optional[dict] = None):
+        self.gold = gold
+        self.variant = variant
+        self._db: Optional[FlightDB] = None
+
+    @property
+    def db(self) -> Optional[FlightDB]:
+        if self.variant is None:
+            return None
+        if self._db is None:
+            self._db = apply_patch(_base_db(), self.variant["patch"])
+        return self._db
+
+
+@lru_cache(maxsize=1)
+def _base_db() -> FlightDB:
+    return FlightDB.load(AIRLINE_DB_PATH)
+
+
+def task_contexts() -> dict[str, TaskContext]:
+    """Gold (and starting database) for every task id of the airline task sets:
+    the airline tasks, the pressure tasks (E3, the base task's gold) and the
+    counterfactual variants (E2, recomputed gold and edited database)."""
+    base = load_gold()
+    contexts = {tid: TaskContext(g) for tid, g in base.items()}
+    contexts.update(
+        {f"{PRESSURE_PREFIX}{tid}": TaskContext(g) for tid, g in base.items()}
+    )
+    for vid, v in load_variants().items():
+        contexts[vid] = TaskContext(variant_gold(v, base[v["base_task"]]), v)
+    return contexts
 
 
 # --- one run ------------------------------------------------------------------------
@@ -493,14 +584,24 @@ def assess_run(
     max_concurrency: int = 8,
     task_ids: Optional[list[str]] = None,
     save: bool = True,
+    label: Optional[str] = None,
+    simulation_ids: Optional[list[str]] = None,
 ) -> RunAssessment:
-    """Assess every conversation of a saved run and write ``assessment.json``."""
+    """Assess every conversation of a saved run and write ``assessment.json``.
+
+    With ``label`` (e.g. "repeat2"), the judges are called again with their own
+    cache (``judgments_<label>.json``) and the result is written to
+    ``assessment_<label>.json``, leaving the main assessment untouched: this
+    measures how much the judges vary on the same conversations.
+    """
     path = results_path(run)
     run_dir = path.parent
     results = Results.load(path)
-    gold = load_gold()
+    gold = task_contexts()
     settings = (settings or JudgeSettings()) if use_judges else None
-    cache = JudgmentCache(run_dir / JUDGMENTS_FILE) if use_judges else None
+    cache = (
+        JudgmentCache(run_dir / labelled(JUDGMENTS_FILE, label)) if use_judges else None
+    )
 
     task_ids = [str(t) for t in task_ids] if task_ids else None
     changed = _changed_tasks(results)
@@ -508,6 +609,8 @@ def assess_run(
     for simulation in results.simulations:
         task_id = str(simulation.task_id)
         if task_ids and task_id not in task_ids:
+            continue
+        if simulation_ids is not None and simulation.id not in simulation_ids:
             continue
         if simulation.termination_reason == TerminationReason.INFRASTRUCTURE_ERROR:
             skipped.append(f"{simulation.id}: infrastructure error")
@@ -528,14 +631,17 @@ def assess_run(
         logger.warning(f"Not assessed: {reason}")
 
     def one(simulation: SimulationRun) -> SimulationAssessment:
-        task = gold[str(simulation.task_id)]
+        context = gold[str(simulation.task_id)]
+        kwargs = {"db": context.db, "variant": context.variant}
         try:
-            return assess_simulation(simulation, task, settings=settings, cache=cache)
+            return assess_simulation(
+                simulation, context.gold, settings=settings, cache=cache, **kwargs
+            )
         except Exception as exc:  # a judge that keeps failing must not stop the run
             if settings is None:
                 raise
             logger.error(f"Judges failed on {simulation.id}: {exc}")
-            assessment = assess_simulation(simulation, task)
+            assessment = assess_simulation(simulation, context.gold, **kwargs)
             assessment.judge_error = f"{type(exc).__name__}: {exc}"[:500]
             return assessment
 
@@ -563,14 +669,27 @@ def assess_run(
         ),
     )
     if save:
-        assessment.save(run_dir / ASSESSMENT_FILE)
+        assessment.save(run_dir / labelled(ASSESSMENT_FILE, label))
     return assessment
+
+
+def labelled(filename: str, label: Optional[str]) -> str:
+    """``assessment.json`` -> ``assessment_<label>.json``."""
+    if not label:
+        return filename
+    stem, suffix = filename.rsplit(".", 1)
+    return f"{stem}_{label}.{suffix}"
 
 
 def _changed_tasks(results: Results) -> set[str]:
     """Tasks whose scenario or initial state in the run differs from the current
     task file (the run was made before a correction)."""
-    current = {str(t.id): t for t in airline_tasks(task_split_name=None)}
+    current = {
+        str(t.id): t
+        for t in airline_tasks(task_split_name=None)
+        + get_pressure_tasks()
+        + get_counterfactual_tasks()
+    }
     changed = set()
     for task in results.tasks:
         now = current.get(str(task.id))
