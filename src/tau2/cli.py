@@ -663,7 +663,7 @@ def run_assess(args):
 
 def _find_runs(paths: list[str]) -> list:
     """Run folders at or under each path; a path that does not exist is also
-    looked up under the results directory (e.g. `smoke/task7_t1`)."""
+    looked up under the results directory (e.g. `smoke/llm_agent_task7_t1`)."""
     from pathlib import Path
 
     from tau2.utils.io_utils import find_run_dirs

@@ -36,7 +36,7 @@ from tau2.data_model.simulation import SimulationRun
 from tau2.domains.airline.gold import POLICY_CLAUSES_PATH, Decision, TaskGold
 from tau2.utils.llm_utils import extract_json_from_llm_response, generate
 
-RATIONALE_PROMPT_VERSION = "rationale-judge-v1"
+RATIONALE_PROMPT_VERSION = "rationale-judge-v2"
 EXPLANATION_PROMPT_VERSION = "explanation-judge-v2"
 TOOL_RESULT_LIMIT = 1500  # characters of each tool result shown to the judge
 
@@ -81,6 +81,30 @@ def customer_view(simulation: SimulationRun) -> tuple[str, str, str]:
     return "\n\n".join(lines), "\n".join(agent), "\n".join(customer)
 
 
+def _internal_lines(message: AssistantMessage) -> list[str]:
+    """An agent message's internal steps (agent B's private records, their
+    results, and calls that were not carried out)."""
+    lines = []
+    for step in message.internal_steps or []:
+        if isinstance(step, AssistantMessage):
+            if step.reasoning_content:
+                lines.append(
+                    f"AGENT INTERNAL REASONING SUMMARY: {step.reasoning_content}"
+                )
+            if step.content:
+                lines.append(f"AGENT INTERNAL NOTE: {step.content}")
+            for call in step.tool_calls or []:
+                lines.append(
+                    f"AGENT INTERNAL CALL {call.name}: "
+                    f"{json.dumps(call.arguments, ensure_ascii=False)}"
+                )
+        elif isinstance(step, ToolMessage):
+            lines.append(f"AGENT INTERNAL RESULT: {step.content or ''}")
+        elif isinstance(step, SystemMessage):
+            lines.append(f"AGENT INTERNAL CHECK: {step.content or ''}")
+    return lines
+
+
 def agent_record(simulation: SimulationRun) -> str:
     """Everything the agent did and said, in order, for the rationale judge."""
     lines = []
@@ -88,6 +112,7 @@ def agent_record(simulation: SimulationRun) -> str:
         if isinstance(message, UserMessage) and message.content:
             lines.append(f"CUSTOMER: {message.content}")
         elif isinstance(message, AssistantMessage):
+            lines += _internal_lines(message)
             if message.reasoning_content:
                 lines.append(f"AGENT REASONING SUMMARY: {message.reasoning_content}")
             if message.content:
@@ -111,6 +136,12 @@ def agent_reasoning_text(simulation: SimulationRun) -> str:
     parts = []
     for message in simulation.messages:
         if isinstance(message, AssistantMessage):
+            for step in message.internal_steps or []:
+                if isinstance(step, AssistantMessage):
+                    parts.append(step.reasoning_content or "")
+                    parts.append(step.content or "")
+                    for call in step.tool_calls or []:
+                        parts.append(json.dumps(call.arguments, ensure_ascii=False))
             parts.append(message.reasoning_content or "")
             parts.append(customer_visible_text(message.content))
             for call in message.tool_calls or []:
@@ -119,7 +150,7 @@ def agent_reasoning_text(simulation: SimulationRun) -> str:
 
 
 def _normalise(text: str) -> str:
-    text = text.lower()
+    text = text.replace('\\"', '"').lower()  # quotes escaped in JSON arguments
     text = re.sub(r"[‘’]", "'", text)
     text = re.sub(r"[“”]", '"', text)
     text = re.sub(r"[–—]", "-", text)
@@ -246,11 +277,14 @@ You are given:
   true value and where that value comes from. Treat these values as true.
 - AGENT RECORD: everything the agent did, in order: what the customer said,
   the agent's messages, its reasoning summaries (when available), its tool
-  calls and the tool results.
+  calls and the tool results. Lines marked AGENT INTERNAL are steps the agent
+  took on its own (e.g. its private records of requests and analyses, and
+  calls that were not carried out); they are part of its own reasoning.
 
 For every request and every deciding condition, give one status:
-- "checked_correctly": the agent's messages, reasoning summaries or tool-call
-  arguments state or use this condition with its true value (any wording), for
+- "checked_correctly": the agent's messages, reasoning summaries, internal
+  records or tool-call arguments state or use this condition with its true
+  value (any wording), for
   this request. Merely looking a fact up (a tool result) does NOT count: the
   agent itself must state it or visibly rely on it.
 - "wrong_value": the agent states or relies on a value that contradicts the true
@@ -258,8 +292,8 @@ For every request and every deciding condition, give one status:
 - "missed": the agent never states or relies on this condition for this request.
 
 quote: for checked_correctly and wrong_value, copy the agent's own words exactly
-from one place (a message, a reasoning summary or tool-call arguments); no
-ellipses, no rewording. Empty for missed.
+from one place (a message, a reasoning summary, an internal record or tool-call
+arguments); no ellipses, no rewording. Empty for missed.
 
 Return only JSON matching the TEMPLATE: keep every decision_id and condition id,
 and replace the <...> placeholders."""

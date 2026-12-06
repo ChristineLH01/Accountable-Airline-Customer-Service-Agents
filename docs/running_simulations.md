@@ -260,7 +260,7 @@ results file.
   and `policy`).
 - **`build_agent(agent_name, environment, *, llm=None, llm_args=None, task=None)`**:
   agent from a registered factory, given the environment's tools and
-  `agent_domain_policy(environment)`. `llm_agent_gt` needs `task`.
+  `agent_domain_policy(environment)`.
 - **`build_user(user_name, environment, task, *, llm=None, llm_args=None, persona_config=None)`**:
   user simulator from a registered name, with the task's user tools and
   `str(task.user_scenario)` as instructions.

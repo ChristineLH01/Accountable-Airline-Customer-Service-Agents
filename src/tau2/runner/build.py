@@ -111,11 +111,11 @@ def build_agent(
     then calls it with the appropriate parameters.
 
     Args:
-        agent_name: Registered agent name (e.g., "llm_agent", "llm_agent_gt").
+        agent_name: Registered agent name (e.g., "llm_agent").
         environment: The environment to extract tools and policy from.
         llm: LLM model name for the agent.
         llm_args: LLM arguments for the agent.
-        task: The task (required for some agents like llm_agent_gt).
+        task: The task, for agents that need it.
 
     Returns:
         A fully constructed agent instance.

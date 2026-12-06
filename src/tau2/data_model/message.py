@@ -1,5 +1,5 @@
 import json
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -221,6 +221,16 @@ class AssistantMessage(ParticipantMessageBase):
         "provider returns one. It is recorded for analysis and never sent back "
         "to the model.",
     )
+    internal_steps: Optional[
+        list[Union["AssistantMessage", "ToolMessage", SystemMessage]]
+    ] = Field(
+        default=None,
+        description="Steps the agent took on its own before this message (e.g. "
+        "agent B's private record calls, their results, calls its gate refused, "
+        "and drafts it did not send with the note why). Recorded for analysis; "
+        "never sent to the customer or the environment. Their cost and "
+        "generation time are included in this message's.",
+    )
 
     @classmethod
     def text(
@@ -333,6 +343,9 @@ class ToolMessage(BaseModel):
             and self.error == other.error
             and self.execution_status == other.execution_status
         )
+
+
+AssistantMessage.model_rebuild()
 
 
 class MultiToolMessage(BaseModel):

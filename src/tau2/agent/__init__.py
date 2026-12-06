@@ -1,7 +1,7 @@
 from tau2.agent.base.llm_config import LLMConfigMixin
 from tau2.agent.base.participant import HalfDuplexParticipant
 from tau2.agent.base_agent import HalfDuplexAgent, ValidAgentInputMessage
-from tau2.agent.llm_agent import LLMAgent, LLMAgentState, LLMGTAgent
+from tau2.agent.llm_agent import LLMAgent, LLMAgentState
 
 __all__ = [
     # Generic base classes
@@ -14,5 +14,4 @@ __all__ = [
     # LLM Agents
     "LLMAgent",
     "LLMAgentState",
-    "LLMGTAgent",
 ]

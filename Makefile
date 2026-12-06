@@ -22,12 +22,14 @@ test:
 test-live:
 	uv run pytest tests/ --run-live-api -m live_api
 
-## Smoke test: one task, one trial, every metric (calls models; a few cents)
+## Smoke test: one task, one trial, every metric (calls models; a few cents).
+## `make smoke AGENT=self_check_agent` runs agent B.
+AGENT ?= llm_agent
 .PHONY: smoke
 smoke:
-	uv run python -c "import shutil; from tau2.utils.utils import RESULTS_DIR; shutil.rmtree(RESULTS_DIR / 'smoke' / 'task7_t1', ignore_errors=True)"
-	uv run tau2 run --task-ids 7 --num-trials 1 --save-to smoke/task7_t1
-	uv run tau2 assess smoke/task7_t1 --strict
+	uv run python -c "import shutil; from tau2.utils.utils import RESULTS_DIR; shutil.rmtree(RESULTS_DIR / 'smoke' / '$(AGENT)_task7_t1', ignore_errors=True)"
+	uv run tau2 run --agent $(AGENT) --task-ids 7 --num-trials 1 --save-to smoke/$(AGENT)_task7_t1
+	uv run tau2 assess smoke/$(AGENT)_task7_t1 --strict
 
 ## Start the Environment CLI for interacting with domain environments
 .PHONY: env-cli

@@ -12,7 +12,7 @@ Main exports for easy access to key components.
 import tau2.runner as runner
 from tau2.agent.base.llm_config import LLMConfigMixin
 from tau2.agent.base_agent import HalfDuplexAgent
-from tau2.agent.llm_agent import LLMAgent, LLMGTAgent
+from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.simulation import RunConfig, SimulationRun
 from tau2.data_model.tasks import Task
 from tau2.environment.environment import Environment
@@ -28,7 +28,6 @@ __all__ = [
     # Core
     "Orchestrator",
     "LLMAgent",
-    "LLMGTAgent",
     "LLMConfigMixin",
     "UserSimulator",
     "HalfDuplexAgent",

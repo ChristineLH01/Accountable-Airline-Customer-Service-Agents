@@ -124,3 +124,34 @@ def test_persona_assignment_follows_caller_gender():
             assert catalog.assign(task_id, seed).gender == gender
     # Tasks without a recorded caller gender still get a deterministic persona.
     assert catalog.assign("new-task", 300) == catalog.assign("new-task", 300)
+
+
+SELF_CHECK_AGENT_PROMPT_SHA256 = (
+    "6d9c70b3c875f49e25978a0f98b22731f3a12752346fb0258cfbb5c3bdcc6807"
+)
+SELF_CHECK_AGENT_PRIVATE_TOOLS_SHA256 = (
+    "8bccd9246677815a5fe3d7b69a25afc2b038517ab9af3205a560c669b5549e3c"
+)
+
+
+def test_self_check_agent_prompt_is_pinned():
+    """Agent B's prompt is A's instructions plus B's, over a numbered copy of the
+    same policy text; its private tool schemas are pinned with it."""
+    from tau2.agent.self_check_agent import POLICY_ID, SELF_CHECK_INSTRUCTION
+    from tau2.runner.build import build_agent, build_environment
+
+    environment = build_environment("airline")
+    agent = build_agent("self_check_agent", environment, llm="x", llm_args={})
+    baseline = build_agent("llm_agent", environment, llm="x", llm_args={})
+    prompt = agent.system_prompt
+    assert hashlib.sha256(prompt.encode()).hexdigest() == SELF_CHECK_AGENT_PROMPT_SHA256
+    schemas = json.dumps([t.openai_schema for t in agent.private_tools], sort_keys=True)
+    assert (
+        hashlib.sha256(schemas.encode()).hexdigest()
+        == SELF_CHECK_AGENT_PRIVATE_TOOLS_SHA256
+    )
+    # Without B's instructions and the paragraph ids, it is A's prompt.
+    assert (
+        POLICY_ID.sub("", prompt).replace("\n\n" + SELF_CHECK_INSTRUCTION, "", 1)
+        == baseline.system_prompt
+    )

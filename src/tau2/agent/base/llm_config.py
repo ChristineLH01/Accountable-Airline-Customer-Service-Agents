@@ -20,7 +20,7 @@ class LLMConfigMixin:
     - llm_args: Additional arguments for the LLM
     - set_seed(): Method to set the random seed
 
-    Used by both agents (LLMAgent, LLMGTAgent) and the user simulator
+    Used by LLM agents (e.g. LLMAgent) and the user simulator
     (UserSimulator).
     """
 

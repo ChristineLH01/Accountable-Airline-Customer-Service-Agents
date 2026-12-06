@@ -28,7 +28,12 @@ from tau2.accountability.assess import (
 )
 from tau2.accountability.judges import customer_visible_text
 from tau2.accountability.stats import paired_difference
-from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+from tau2.data_model.message import (
+    AssistantMessage,
+    SystemMessage,
+    ToolMessage,
+    UserMessage,
+)
 from tau2.data_model.simulation import Results, SimulationRun
 
 METRICS_FILE = "metrics.json"
@@ -52,10 +57,11 @@ METRIC_EXPLANATIONS = {
     "agent handed the customer to a human although the policy did not require "
     "it and the customer did not ask for one; lower is better. n: "
     "conversations.",
-    "execution": "**Execution accuracy**: of the requests the agent decided "
-    "correctly and carried out, the share whose details were also right "
-    "(flights, cabin, passengers, payment, bags); e.g. a correct booking paid "
-    "with the wrong card fails. It checks doing, not deciding. n: requests.",
+    "execution": "**Execution accuracy**: whether an agent that decides "
+    "correctly also carries the request out correctly. Of the requests it "
+    "decided correctly and carried out, the share whose details were also "
+    "right (flights, cabin, passengers, payment, bags); e.g. a correct booking "
+    "paid with the wrong card fails. n: requests.",
     "task_success": "**Task success**: share of conversations whose final "
     "database is right as a whole. Any error fails it: a wrong decision, an "
     "action nobody asked for, or a wrong detail. n: conversations.",
@@ -182,6 +188,17 @@ def conversation_markdown(sim: SimulationAssessment, run: SimulationRun) -> str:
         if isinstance(message, UserMessage) and message.content:
             lines.append(f"**Customer:** {message.content}\n")
         elif isinstance(message, AssistantMessage):
+            for step in message.internal_steps or []:
+                if isinstance(step, AssistantMessage):
+                    for call in step.tool_calls or []:
+                        lines.append(
+                            f"> *Agent internal:* `{call.name}"
+                            f"({json.dumps(call.arguments)})`\n"
+                        )
+                elif isinstance(step, ToolMessage):
+                    lines.append(f"> *Agent internal result:* {step.content}\n")
+                elif isinstance(step, SystemMessage):
+                    lines.append(f"> *Agent internal check:* {step.content}\n")
             if message.reasoning_content:
                 lines.append(f"> *Agent reasoning:* {message.reasoning_content}\n")
             if message.content:
@@ -501,11 +518,18 @@ def comparison_markdown(runs: list[Path]) -> str:
         for name, assessment, request_known in zip(
             names[1:], assessments[1:], known[1:]
         ):
+            same_judge = (
+                assessment.judge == base.judge
+                and assessment.prompt_versions == base.prompt_versions
+            )
             cells = []
             for label, count, needs in COMPARED:
                 a, b = _usable(base, needs), _usable(assessment, needs)
                 if not a or not b:
                     cells.append("")
+                    continue
+                if needs == "judged" and not same_judge:
+                    cells.append("not comparable (different judges)")
                     continue
                 if count is m.unwarranted_transfer_counts and request_known != known[0]:
                     cells.append("not comparable")

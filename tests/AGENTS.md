@@ -7,6 +7,7 @@ tests/
 ├── conftest.py                    # Registers the mock domain; shared fixtures (mock tasks)
 ├── mock_domain/                   # Tiny test-only domain (code + data), registered as "mock"
 ├── test_agent.py                  # LLMAgent
+├── test_self_check_agent.py       # Agent B: records, gate, refusals, costs (scripted LLM)
 ├── test_user.py                   # UserSimulator
 ├── test_orchestrator.py           # Orchestrator initialization, steps, protocol checks
 ├── test_environment.py            # Environment base class, state replay
@@ -22,7 +23,7 @@ tests/
 │                                  #   decision statuses, E4, judge grading rules (fake judge), metrics, reports
 ├── test_runner/test_batch.py      # Batch loop: trials, checkpointing, resume, fatal errors
 └── test_domains/
-    ├── test_airline/              # Airline tools; pinned agent/user prompts
+    ├── test_airline/              # Airline tools; pinned agent (A, B) and user prompts
     └── test_mock/                 # Mock domain tools
 ```
 

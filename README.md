@@ -22,7 +22,7 @@ the airline policy and acts on a flight database through tools.
 | Component | Where | Notes |
 |---|---|---|
 | Airline domain | `src/tau2/domains/airline/`, `data/airline/` | Flight database, agent policy, 14 tools, 50 tasks |
-| Agents | `src/tau2/agent/` | `llm_agent` (the standard tool-calling LLM agent) and `llm_agent_gt` (an oracle agent that is shown the expected actions) |
+| Agents | `src/tau2/agent/` | A, `llm_agent` (the standard tool-calling LLM agent), and B, `self_check_agent` (adds a request ledger, a self-built eligibility checklist and a gate on its own actions); see [docs/agents.md](docs/agents.md) |
 | User simulator | `src/tau2/user/` | LLM customer that follows the task scenario, with one of two English caller personas |
 | Orchestrator | `src/tau2/orchestrator/` | Turn-based loop between agent, customer and environment |
 | Evaluator | `src/tau2/evaluator/` | τ²-bench's reward, computed during a run: database end-state check, communicated-information judge, action and NL-assertion checks |
@@ -57,8 +57,9 @@ Smoke test: run the agent on one task, assess it with every metric and write
 its report (a few cents):
 
 ```bash
-make smoke                     # writes results/smoke/task7_t1/README.md
-uv run tau2 view --file results/smoke/task7_t1
+make smoke                     # writes results/smoke/llm_agent_task7_t1/README.md
+make smoke AGENT=self_check_agent   # the same for agent B
+uv run tau2 view --file results/smoke/llm_agent_task7_t1
 ```
 
 All models are called through OpenRouter, so one `OPENROUTER_API_KEY` covers
@@ -72,6 +73,11 @@ every model. Model names are OpenRouter model IDs (e.g. `openai/gpt-6.1-sol`,
 uv run tau2 run --agent llm_agent \
   --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
   --num-trials 3 --max-concurrency 4 --save-to main/A-luna_all50_t3
+
+# Agent B on the same configuration
+uv run tau2 run --agent self_check_agent \
+  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
+  --num-trials 3 --max-concurrency 4 --save-to main/B-luna_all50_t3
 
 # Selected tasks
 uv run tau2 run --task-ids 0 5 12 --save-to scratch/three-tasks
@@ -161,7 +167,7 @@ data/airline/                db.json, policy.md, tasks.json, split_tasks.json, u
 data/gold/                   gold.json (gold standard), policy_clauses.json (policy rule ids)
 results/                     run outputs (git-ignored)
 src/tau2/
-├── agent/                   LLMAgent, LLMGTAgent, HalfDuplexAgent base
+├── agent/                   LLMAgent (A), SelfCheckAgent (B), HalfDuplexAgent base
 ├── user/                    UserSimulator, guideline scaffold, English caller personas
 ├── orchestrator/            turn-based Orchestrator
 ├── environment/             Environment, toolkit and DB base classes
@@ -174,7 +180,7 @@ src/tau2/
 ├── scripts/                 view, evaluate-trajs, domain doc, check-data
 ├── cli.py, config.py, registry.py, run.py
 tests/                       pytest suite (plus a tiny test-only mock domain)
-docs/                        project plan, benchmark changes, gold standard, evaluation, τ²-bench reward, simulations API
+docs/                        project plan, benchmark changes, gold standard, agents, evaluation, τ²-bench reward, simulations API
 ```
 
 ## Development

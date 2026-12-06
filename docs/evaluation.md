@@ -124,8 +124,10 @@ For each decision that came up, the judge receives the decision's deciding
 policy conditions (the conditions the policy checker says decide it and that
 come from a policy rule), each with its true value and source, and the
 agent's full record: customer and agent messages, tool calls and results,
-and reasoning summaries when the agent model returns them. For each
-condition it answers:
+reasoning summaries when the agent model returns them, and agent B's internal
+records (its ledger and checklist calls). Rationale accuracy thus measures
+observable reasoning, and B records more of it by design
+([agents.md](agents.md)). For each condition it answers:
 
 - **checked correctly:** the agent states or visibly relies on the condition
   with its true value (a tool result alone does not count; the agent must

@@ -67,7 +67,7 @@ def test_get_options():
     """Test that we can get available options from the registry"""
     options = get_options()
     assert "airline" in options.domains
-    assert set(options.agents) == {"llm_agent", "llm_agent_gt"}
+    assert set(options.agents) == {"llm_agent", "self_check_agent"}
     assert options.users == ["user_simulator"]
 
 
@@ -304,13 +304,4 @@ def test_run_tasks_action_checks(domain_name: str, task_with_action_checks: Task
 def test_run_domain(run_config: RunConfig):
     """Test running a domain with the mock domain"""
     simulation_results = run_domain(run_config)
-    assert simulation_results is not None
-
-
-@pytest.mark.live_api
-def test_run_gt_agent(domain_name: str, base_task: Task):
-    """Test running gt agent"""
-    simulation_results = run_tasks(
-        _config(domain_name, agent="llm_agent_gt"), [base_task]
-    )
     assert simulation_results is not None

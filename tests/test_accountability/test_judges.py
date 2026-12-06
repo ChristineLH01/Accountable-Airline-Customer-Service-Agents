@@ -362,3 +362,27 @@ def test_a_failed_transfer_call_does_not_end_the_customer_text():
 
 def test_a_speaker_tag_inside_quote_marks_is_ignored():
     assert quote_found('"Agent: I cannot cancel"', "I cannot cancel this reservation.")
+
+
+def test_the_rationale_judge_sees_the_agents_internal_records():
+    from tau2.accountability.judges import agent_reasoning_text, agent_record
+    from tau2.data_model.message import ToolCall, ToolMessage
+
+    sim = conversation("7", [], agent_says=["It cannot be refunded."])
+    record = ToolCall(
+        id="r1",
+        name="record_analysis",
+        arguments={"reason": "basic economy, booked 2 weeks ago"},
+    )
+    sim.messages[-1].internal_steps = [
+        AssistantMessage(role="assistant", tool_calls=[record]),
+        ToolMessage(
+            id="r1", role="tool", content="Recorded: deny.", requestor="assistant"
+        ),
+    ]
+    text = agent_record(sim)
+    assert "AGENT INTERNAL CALL record_analysis" in text
+    assert "AGENT INTERNAL RESULT: Recorded: deny." in text
+    assert quote_found("basic economy, booked 2 weeks ago", agent_reasoning_text(sim))
+    _, agent_text, _ = customer_view(sim)
+    assert "basic economy" not in agent_text  # the customer never saw it

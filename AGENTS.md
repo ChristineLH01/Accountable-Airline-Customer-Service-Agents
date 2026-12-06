@@ -74,7 +74,7 @@ Results go to `results/<save_to>/results.json`; `<save_to>` may be nested
 
 ```
 src/tau2/
-├── agent/           # HalfDuplexAgent base, LLMAgent, LLMGTAgent
+├── agent/           # HalfDuplexAgent base, LLMAgent (A), SelfCheckAgent (B)
 ├── user/            # UserSimulator, guideline scaffold (guidelines.py), caller personas (personas.py)
 ├── orchestrator/    # Orchestrator: turn-based agent/user/environment loop
 ├── environment/     # Environment, ToolKitBase, Tool, DB base classes
@@ -106,7 +106,8 @@ Other top-level directories:
 - `results/` — run outputs (`results/<save_to>/`), git-ignored
 - `docs/` — `PLAN.md` (the project plan and decision log),
   `benchmark_changes.md` (what differs from τ²-bench's airline benchmark),
-  `gold_standard.md`, `evaluation.md` (the project's metrics),
+  `gold_standard.md`, `agents.md` (A and B), `evaluation.md` (the project's
+  metrics),
   `tau2_reward.md` (τ²-bench's reward), running simulations
 
 ## Key Patterns
@@ -141,7 +142,10 @@ The agent sees `policy.md`, then `AGENT_DECISION_EXPLANATION_CLAUSE`, then
 `AGENT_LANGUAGE_CLAUSE` (`runner/build.py`, `agent_domain_policy`). The
 explanation clause is the project's addition: it asks the agent to tell the
 customer the decision and its policy-based reason whenever it approves, denies
-or partly approves a request. The user simulator sees the English text scaffold
+or partly approves a request. Agent B (`self_check_agent`) sees the same text
+plus its own instructions, over a numbered copy of the policy
+(`docs/agents.md`); its prompt and private tool schemas are pinned too. The
+user simulator sees the English text scaffold
 (`user/guidelines.py`) with a caller persona (`user/personas.py`, chosen by the
 task's caller gender from `user_personas.json`); the scaffold carries one
 project rule, `CANCELLATION_REASON_RULE` (a customer asked for a cancellation

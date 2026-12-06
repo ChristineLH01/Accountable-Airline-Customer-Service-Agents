@@ -20,7 +20,9 @@ HalfDuplexParticipant   (base/participant.py)
         |
   HalfDuplexAgent       (base_agent.py)
         |
-  LLMAgent, LLMGTAgent  (llm_agent.py; both also mix in LLMConfigMixin)
+  LLMAgent              (llm_agent.py; also mixes in LLMConfigMixin)
+        |
+  SelfCheckAgent        (self_check_agent.py)
 ```
 
 ### HalfDuplexAgent
@@ -58,8 +60,8 @@ parameters and a `set_seed()` that writes the seed into `llm_args`.
 
 | Registered name | Class | What it does |
 |-----------------|-------|--------------|
-| `llm_agent` (default) | `LLMAgent` | An LLM with tool calling. The system prompt is a short instruction block plus the policy. |
-| `llm_agent_gt` | `LLMGTAgent` | Same, but the prompt also lists the task's reference `actions` as resolution steps. Used to sanity-check the user simulator; only runs on tasks with at least one action. |
+| `llm_agent` (default) | `LLMAgent` | Agent A: an LLM with tool calling. The system prompt is a short instruction block plus the policy. |
+| `self_check_agent` | `SelfCheckAgent` | Agent B: A plus a request ledger, a self-built eligibility checklist (two private tools) and a gate that carries out a database change or transfer only with a recorded approval. See `docs/agents.md`. |
 
 ```python
 from tau2.agent import LLMAgent

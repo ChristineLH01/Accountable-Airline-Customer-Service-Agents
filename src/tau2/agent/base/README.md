@@ -57,7 +57,7 @@ stores `self.instructions` and `self.tools`.
 ## `LLMConfigMixin`
 
 Shared LLM configuration for any LLM-powered participant. Used by `LLMAgent`,
-`LLMGTAgent` and `UserSimulator`.
+and `UserSimulator`.
 
 ```python
 class LLMConfigMixin:

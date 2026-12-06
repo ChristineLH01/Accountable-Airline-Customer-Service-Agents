@@ -53,7 +53,9 @@ Use Pydantic `BaseModel` for state classes (see `LLMAgentState` in
 prompt; without the explanation clause it is the τ-bench 2.0 English agent
 prompt. `tests/test_domains/test_airline/test_prompts_airline.py` pins them
 with a digest; changing any of them changes results comparability, so update
-the digest only deliberately.
+the digest only deliberately. `SelfCheckAgent`'s instructions
+(`SELF_CHECK_INSTRUCTION`), its paragraph numbering and its private tool
+schemas are pinned in the same test.
 
 ### Registration
 
@@ -69,8 +71,7 @@ registry.register_agent_factory(create_my_agent, "my_agent")
 ```
 
 The registered name is what users pass to `--agent`. Pass
-`task_filter=` if the agent can only run some tasks (as `llm_agent_gt` does
-with `LLMGTAgent.check_valid_task`).
+`task_filter=` if the agent can only run some tasks.
 
 ### Stop Signals
 

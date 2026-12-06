@@ -86,5 +86,5 @@ each message. Agent and user costs are summed from the messages into
 
 | Role | Classes |
 |------|---------|
-| Agent | `LLMAgent`, `LLMGTAgent` (`tau2/agent/llm_agent.py`), or any `HalfDuplexAgent` |
+| Agent | `LLMAgent` (`tau2/agent/llm_agent.py`), or any `HalfDuplexAgent` |
 | User | `UserSimulator` (`tau2/user/user_simulator.py`), or any `HalfDuplexUser` |

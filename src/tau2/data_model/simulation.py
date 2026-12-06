@@ -90,7 +90,7 @@ class RunConfig(BaseModel):
     agent: Annotated[
         str,
         Field(
-            description="The agent implementation to use (e.g., 'llm_agent', 'llm_agent_gt')",
+            description="The agent implementation to use (e.g., 'llm_agent')",
             default=DEFAULT_AGENT_IMPLEMENTATION,
         ),
     ]
@@ -562,7 +562,9 @@ class PromptInfo(BaseModel):
         "for the run's first task).",
     )
     tools_sha256: Optional[str] = Field(
-        default=None, description="SHA-256 of the agent's tool schemas."
+        default=None,
+        description="SHA-256 of the agent's tool schemas, including tools only the "
+        "agent sees.",
     )
 
 

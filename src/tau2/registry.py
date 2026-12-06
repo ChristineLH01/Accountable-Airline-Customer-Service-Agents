@@ -3,11 +3,8 @@ from typing import Callable, Dict, Optional
 from loguru import logger
 from pydantic import BaseModel
 
-from tau2.agent.llm_agent import (
-    LLMGTAgent,
-    create_llm_agent,
-    create_llm_gt_agent,
-)
+from tau2.agent.llm_agent import create_llm_agent
+from tau2.agent.self_check_agent import create_self_check_agent
 from tau2.data_model.tasks import Task
 from tau2.domains.airline.environment import (
     get_environment as airline_domain_get_environment,
@@ -243,11 +240,7 @@ try:
 
     # Agent factories
     registry.register_agent_factory(create_llm_agent, "llm_agent")
-    registry.register_agent_factory(
-        create_llm_gt_agent,
-        "llm_agent_gt",
-        task_filter=LLMGTAgent.check_valid_task,
-    )
+    registry.register_agent_factory(create_self_check_agent, "self_check_agent")
 
     # Domains and task sets
     registry.register_domain(airline_domain_get_environment, "airline")

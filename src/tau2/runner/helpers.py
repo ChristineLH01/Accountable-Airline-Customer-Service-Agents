@@ -133,7 +133,8 @@ def get_prompt_info(domain: str, config: Optional[RunConfig] = None) -> PromptIn
     policy = agent_domain_policy(environment)
     agent_prompt = tools = None
     if config is not None:
-        tools = _sha256([t.openai_schema for t in environment.get_tools()])
+        schemas = [t.openai_schema for t in environment.get_tools()]
+        tools = _sha256(schemas)
         try:
             tasks = select_run_tasks(config)
             agent = build_agent(
@@ -145,6 +146,10 @@ def get_prompt_info(domain: str, config: Optional[RunConfig] = None) -> PromptIn
             )
             prompt = getattr(agent, "system_prompt", None)
             agent_prompt = _sha256(prompt) if prompt else None
+            # Tools only the agent sees (e.g. agent B's private record tools).
+            private = [t.openai_schema for t in getattr(agent, "private_tools", [])]
+            if private:
+                tools = _sha256(schemas + private)
         except Exception:  # an agent that cannot be built here records no digest
             agent_prompt = None
     catalog = persona_catalog_path(domain)
