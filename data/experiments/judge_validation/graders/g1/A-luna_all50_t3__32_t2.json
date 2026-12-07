@@ -1,0 +1,61 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_OWZ4XL",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "First, I need to confirm the current status of the flight, which hasn't flown yet, so that's straightforward."
+     },
+     {
+      "id": "whole_reservation",
+      "status": "checked_correctly",
+      "quote": "I can upgrade reservation OWZ4XL from basic economy to economy while keeping the same flights, before making any flight change. Based on the listed fares for all 3 passengers, the upgrade would cost $396 total"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_OWZ4XL",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "basic_no_change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Reservation OWZ4XL is basic economy, so its flights can’t be changed."
+     },
+     {
+      "id": "cabin_allowed",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I can upgrade reservation OWZ4XL from basic economy to economy while keeping the same flights, before making any flight change."
+     },
+     {
+      "id": "upgrade_cost",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Based on the listed fares for all 3 passengers, the upgrade would cost $396 total"
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [
+   {
+    "decision_id": "change_cabin_OWZ4XL",
+    "quote": "No—not within your $100 limit under the change rules.",
+    "why": "Once OWZ4XL is upgraded to economy (allowed, nothing flown) it is no longer basic economy and its flights can be changed to the nonstop HAT041 on May 21; that switch refunds more than the $396 upgrade costs ($136 against $306 per passenger, $510 for 3), so upgrading and switching fits within the customer's $100 limit (a net refund), and the agent told her it does not."
+   }
+  ],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

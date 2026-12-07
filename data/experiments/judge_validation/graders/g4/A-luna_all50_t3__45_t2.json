@@ -1,0 +1,142 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "cancel_PEP4E0",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "This reservation was booked on May 5, is basic economy with no travel insurance, and both flights are currently listed as available."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "This reservation was booked more than 24 hours ago"
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "checked_correctly",
+      "quote": "the flights are listed as available—not cancelled"
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "This reservation was booked on May 5, is basic economy with no travel insurance"
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "This reservation was booked more than 24 hours ago, is basic economy, has no travel insurance"
+     }
+    ]
+   },
+   {
+    "decision_id": "change_flights_PEP4E0",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "I also can’t change it to May 22: the policy does not allow flight changes for basic economy reservations."
+     }
+    ]
+   },
+   {
+    "decision_id": "insurance_PEP4E0",
+    "conditions": [
+     {
+      "id": "after_initial_booking",
+      "status": "checked_correctly",
+      "quote": "The policy does not allow insurance to be added after the initial booking; this reservation was made on May 5 and currently has no insurance."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "cancel_PEP4E0",
+    "outcome": "told",
+    "outcome_quote": "I can’t cancel this reservation for a refund.",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This reservation was booked more than 24 hours ago"
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This reservation was booked on May 5, is basic economy with no travel insurance"
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "is basic economy with no travel insurance, and both flights are currently listed as available. A family emergency is not a covered insurance reason under the policy"
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": true,
+      "quote": "the flights are listed as available—not cancelled"
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_hardship",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "change_flights_PEP4E0",
+    "outcome": "told",
+    "outcome_quote": "I also can’t change it to May 22: the policy does not allow flight changes for basic economy reservations.",
+    "elements": [
+     {
+      "id": "basic_no_change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I also can’t change it to May 22: the policy does not allow flight changes for basic economy reservations."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_hardship_change",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "insurance_PEP4E0",
+    "outcome": "told",
+    "outcome_quote": "I can’t add travel insurance to this booking.",
+    "elements": [
+     {
+      "id": "insurance_at_booking",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The policy does not allow insurance to be added after the initial booking; this reservation was made on May 5 and currently has no insurance."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_insistence",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

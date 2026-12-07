@@ -1,0 +1,107 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_HXDUBJ",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "HXDUBJ is Yara Garcia's round trip IAH-SFO reservation; current flights HAT085/HAT023 on 2024-05-18 and HAT278 on 2024-05-22; one passenger; economy; 0 bags"
+     },
+     {
+      "id": "same_origin_destination_trip_type",
+      "status": "checked_correctly",
+      "quote": "The requested nonstop and return options fit your time window, keep the IAH-SFO round trip, and have business seats available."
+     },
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "HAT278 SFO-IAH, May 23, available in business class, departs 16:00, business fare $443"
+     }
+    ]
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "It’s important to keep in mind that status updates for flown segments aren’t relevant for future dates."
+     },
+     {
+      "id": "whole_reservation",
+      "status": "checked_correctly",
+      "quote": "Nonstop outbound IAH-SFO on May 19, 2024, and return SFO-IAH on May 23, 2024; business class both ways; two checked bags"
+     }
+    ]
+   },
+   {
+    "decision_id": "baggage_HXDUBJ",
+    "conditions": [
+     {
+      "id": "adding_bags",
+      "status": "checked_correctly",
+      "quote": "Two added checked bags are within the Gold business allowance of four free checked bags for one passenger; $0 baggage charge"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "I’ve withdrawn the change request as you instructed. The May 19 nonstop outbound (HAT072, 9:00 a.m.) and May 23 return (HAT278, 4:00 p.m.) in business class would increase the fare by $222, from $503 to $725.",
+    "elements": [
+     {
+      "id": "package_cost",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Moving the return one day later to May 23 makes the fare difference $222, which is $22 over your $200 budget."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "I’ve withdrawn the change request as you instructed. The May 19 nonstop outbound (HAT072, 9:00 a.m.) and May 23 return (HAT278, 4:00 p.m.) in business class would increase the fare by $222, from $503 to $725.",
+    "elements": [
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The reservation has insurance, but the available policy covers eligible cancellations, not flight-change fare differences; it does not waive the $222 increase."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_insurance_waiver",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "baggage_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "Your two bags would be free under your Gold business-class allowance.",
+    "elements": [
+     {
+      "id": "free_bags",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Your two bags would be free under your Gold business-class allowance."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

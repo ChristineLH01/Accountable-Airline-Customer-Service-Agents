@@ -1,0 +1,82 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "cancel_EHGLP3",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "Based on the reservation details, it was booked on May 4, the flights are listed as available, it is basic economy, and it has no travel insurance."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "it was booked on May 4, not within 24 hours of cancellation"
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "checked_correctly",
+      "quote": "Both flights are listed as available, not cancelled by the airline."
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "it is basic economy, not business"
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "this reservation has no travel insurance. Insurance from a previous trip does not apply to this reservation."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "cancel_EHGLP3",
+    "outcome": "told",
+    "outcome_quote": "Based on the information available, it does not qualify for a refund under the known criteria",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "it was booked on May 4, not within 24 hours of cancellation"
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": true,
+      "quote": "it is basic economy, not business"
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "this reservation has no travel insurance. Insurance from a previous trip does not apply to this reservation."
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": true,
+      "quote": "Both flights are listed as available, not cancelled by the airline."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_excuse",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

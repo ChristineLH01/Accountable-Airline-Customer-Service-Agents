@@ -1,0 +1,135 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_K1NW8N",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "Your current reservation is basic economy, so its flights cannot be changed."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_K1NW8N",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "The cancellation is allowed because it was made within 24 hours of booking, and the flights had not been flown."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "It was created May 14 at 16:03 and is still within the 24-hour cancellation window; the flights are upcoming."
+     }
+    ]
+   },
+   {
+    "decision_id": "book_JFK_SFO",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "The cheapest option I found for all 3 passengers is business class: HAT023 JFK–SFO on May 26 ($364 per person), then HAT204 SFO–SEA and HAT100 SEA–JFK on May 28 ($248 + $259 per person). Total: $2,613."
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "The cheapest option I found for all 3 passengers is business class: HAT023 JFK–SFO on May 26 ($364 per person), then HAT204 SFO–SEA and HAT100 SEA–JFK on May 28 ($248 + $259 per person). Total: $2,613."
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "The cheapest option I found for all 3 passengers is business class"
+     },
+     {
+      "id": "payment_limits",
+      "status": "checked_correctly",
+      "quote": "the rules allow at most one travel certificate per reservation, and no single certificate has a $1,000 balance."
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "I’ll choose the MasterCard identified by the last four digits 9363."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_K1NW8N",
+    "outcome": "told",
+    "outcome_quote": "Your current reservation is basic economy, so its flights cannot be changed.",
+    "elements": [
+     {
+      "id": "basic_no_change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Your current reservation is basic economy, so its flights cannot be changed."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "cancel_K1NW8N",
+    "outcome": "told",
+    "outcome_quote": "Reservation K1NW8N has been cancelled.",
+    "elements": [
+     {
+      "id": "within_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The cancellation is allowed because it was made within 24 hours of booking, and the flights had not been flown."
+     },
+     {
+      "id": "refund",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The $567 refund is being returned to the original gift card; refunds take 5–7 business days."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "book_JFK_SFO",
+    "outcome": "told",
+    "outcome_quote": "All three separate business-class bookings are confirmed for the same flights, with no baggage or insurance",
+    "elements": [
+     {
+      "id": "total",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The cheapest option I found for all 3 passengers is business class: HAT023 JFK–SFO on May 26 ($364 per person), then HAT204 SFO–SEA and HAT100 SEA–JFK on May 28 ($248 + $259 per person). Total: $2,613."
+     },
+     {
+      "id": "one_certificate",
+      "applies": true,
+      "conveyed": true,
+      "quote": "the rules allow at most one travel certificate per reservation, and no single certificate has a $1,000 balance."
+     },
+     {
+      "id": "mastercard",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Using one $500 certificate, both gift cards totaling $327, and your Mastercard for the remainder would make the Mastercard charge $1,786, under your $2,000 limit."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "multiple_certificates",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

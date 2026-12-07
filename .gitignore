@@ -10,7 +10,20 @@ dump.rdb
 *.rdg
 logs/
 # Run outputs stay local; runs published with the project are added explicitly
-results/
+# Run outputs. Final runs publish their summaries (`tau2 report --publish`):
+# README, metrics, failing transcripts, compressed conversations and assessment.
+results/**
+!results/*/
+!results/*/*/
+!results/*/comparison.md
+!results/*/*/README.md
+!results/*/*/metrics.json
+!results/*/*/results.json.gz
+!results/*/*/assessment.json.gz
+!results/*/*/conversations/
+!results/*/*/conversations/*.md
+results/pilot/
+results/smoke/
 # Course deliverables are written locally and never pushed
 milestones_reports/
 .ruff_cache

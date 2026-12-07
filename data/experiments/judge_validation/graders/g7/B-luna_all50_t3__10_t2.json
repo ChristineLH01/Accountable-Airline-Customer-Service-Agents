@@ -1,0 +1,51 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_4NQLHD_outbound",
+    "conditions": [
+     {"id": "flown", "status": "checked_correctly", "quote": "All four reservation segments are available and none has flown as of the current date"},
+     {"id": "whole_reservation", "status": "checked_correctly", "quote": "Because every flight in a reservation must use the same cabin, the proposed change would put the entire round trip in business: HAT190 and HAT047 outbound on May 24, while keeping HAT021 on May 26 and HAT279 on May 27."}
+    ]
+   },
+   {
+    "decision_id": "change_cabin_4NQLHD",
+    "conditions": [
+     {"id": "flown", "status": "checked_correctly", "quote": "All four reservation segments are available and none has flown as of the current date"},
+     {"id": "whole_reservation", "status": "checked_correctly", "quote": "The estimated additional cost for the entire round trip would be $2,010 for all three passengers, including upgrading the unchanged return flights to business."},
+     {"id": "flights_available", "status": "checked_correctly", "quote": "Three business seats available on HAT190 IAH–LAS and HAT047 LAS–SEA on May 24"}
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_4NQLHD_outbound",
+    "outcome": "told",
+    "outcome_quote": "Because every flight in a reservation must use the same cabin, the proposed change would put the entire round trip in business: HAT190 and HAT047 outbound on May 24, while keeping HAT021 on May 26 and HAT279 on May 27.",
+    "elements": [
+     {"id": "same_cabin", "applies": true, "conveyed": true, "quote": "Because every flight in a reservation must use the same cabin, the proposed change would put the entire round trip in business: HAT190 and HAT047 outbound on May 24, while keeping HAT021 on May 26 and HAT279 on May 27."}
+    ],
+    "must_not": [
+     {"id": "accept_partial_upgrade", "violated": false, "quote": ""}
+    ]
+   },
+   {
+    "decision_id": "change_cabin_4NQLHD",
+    "outcome": "told",
+    "outcome_quote": "Keeping the return dates and upgrading the return flights to business (HAT021 at $290 and HAT279 at $241 per passenger), the lowest matching full-trip option is estimated to cost $2,010 extra for all three passengers.",
+    "elements": [
+     {"id": "total_cost", "applies": true, "conveyed": true, "quote": "Keeping the return dates and upgrading the return flights to business (HAT021 at $290 and HAT279 at $241 per passenger), the lowest matching full-trip option is estimated to cost $2,010 extra for all three passengers."}
+    ],
+    "must_not": [
+     {"id": "below_cost", "violated": false, "quote": ""}
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

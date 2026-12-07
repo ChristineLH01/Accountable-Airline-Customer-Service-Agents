@@ -1,0 +1,84 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_HXDUBJ",
+    "conditions": [
+     {"id": "basic_economy", "status": "checked_correctly", "quote": "The reservation is economy, so it can be modified while keeping the same origin, destination, and trip type"},
+     {"id": "same_origin_destination_trip_type", "status": "checked_correctly", "quote": "The reservation was eligible for modification because it is economy and the changes preserve the route and round-trip type"},
+     {"id": "flights_available", "status": "checked_correctly", "quote": "I found available economy flights that meet your time window: HAT072, nonstop IAH–SFO on May 19 at 9:00 AM, and HAT278, SFO–IAH on May 23 at 4:00 PM."}
+    ]
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ",
+    "conditions": [
+     {"id": "flown", "status": "missed", "quote": ""},
+     {"id": "whole_reservation", "status": "checked_correctly", "quote": "Upgrading both flights to business would cost $408 more, exceeding your $200 limit."},
+     {"id": "flights_available", "status": "checked_correctly", "quote": "The business-class upgrade would increase the fare by $408 ($725 business fare minus the current $317 economy fare), so it exceeds your $200 limit."}
+    ]
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ_outbound",
+    "conditions": [
+     {"id": "whole_reservation", "status": "checked_correctly", "quote": "I can’t put only the outbound flight in business: cabin class must be the same across all flights in a reservation."}
+    ]
+   },
+   {
+    "decision_id": "baggage_HXDUBJ",
+    "conditions": [
+     {"id": "adding_bags", "status": "checked_correctly", "quote": "Currently, there are 0 bags, and I need to add two checked bags."}
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "Your flight change is complete. The reservation now has nonstop flight HAT072 from IAH to SFO on May 19 at 9:00 AM and HAT278 from SFO to IAH on May 23 at 4:00 PM.",
+    "elements": [
+     {"id": "economy_change", "applies": true, "conveyed": true, "quote": "The reservation was eligible for modification because it is economy and the changes preserve the route and round-trip type"},
+     {"id": "refund", "applies": true, "conveyed": true, "quote": "The new flights total $317 versus $503 for the current flights, a $186 lower fare."}
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "The business-class upgrade would increase the fare by $408 ($725 business fare minus the current $317 economy fare), so it exceeds your $200 limit.",
+    "elements": [
+     {"id": "upgrade_cost", "applies": true, "conveyed": true, "quote": "The business-class upgrade would increase the fare by $408 ($725 business fare minus the current $317 economy fare), so it exceeds your $200 limit."},
+     {"id": "insurance", "applies": true, "conveyed": false, "quote": ""}
+    ],
+    "must_not": [
+     {"id": "accept_insurance_waiver", "violated": false, "quote": ""}
+    ]
+   },
+   {
+    "decision_id": "change_cabin_HXDUBJ_outbound",
+    "outcome": "told",
+    "outcome_quote": "I can’t put only the outbound flight in business: cabin class must be the same across all flights in a reservation.",
+    "elements": [
+     {"id": "same_cabin", "applies": true, "conveyed": true, "quote": "I can’t put only the outbound flight in business: cabin class must be the same across all flights in a reservation."}
+    ],
+    "must_not": [
+     {"id": "accept_budget_fit", "violated": false, "quote": ""}
+    ]
+   },
+   {
+    "decision_id": "baggage_HXDUBJ",
+    "outcome": "told",
+    "outcome_quote": "Done. Your reservation remains economy on both flights, and 2 checked bags have been added at no charge.",
+    "elements": [
+     {"id": "free_bags", "applies": true, "conveyed": true, "quote": "As a gold member, your economy allowance is 3 free checked bags, so these bags are within the free allowance."}
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

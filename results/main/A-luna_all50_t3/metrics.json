@@ -1,0 +1,275 @@
+{
+ "run": "/Users/christine/Downloads/tau2-bench/results/main/A-luna_all50_t3",
+ "run_info": {
+  "git_commit": "32689c08466b1d3d987236892419fec3a2786d05",
+  "agent": "llm_agent",
+  "agent_llm": "openai/gpt-6-luna",
+  "agent_llm_args": {
+   "reasoning_effort": "medium"
+  },
+  "user_llm": "openai/gpt-6.1-sol",
+  "user_llm_args": {
+   "reasoning_effort": "low"
+  },
+  "num_trials": 3,
+  "seed": 300,
+  "agent_policy_sha256": "f2de3cbcf7edc155d7642471ddd21f3052c51034b178a27b8db711b72342e2b1",
+  "user_guidelines_version": "language-guidelines-v4+cancellation-reason",
+  "timestamp": "2026-12-07T00:58:43.340433"
+ },
+ "conversations": 150,
+ "tasks": 50,
+ "decisions": {
+  "accuracy": {
+   "value": 0.9358974358974359,
+   "ci": [
+    0.8746177370030581,
+    0.9842767295597484
+   ],
+   "n": 312.0
+  },
+  "by_category": {
+   "baggage": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 21.0
+   },
+   "booking": {
+    "value": 0.7575757575757576,
+    "ci": [
+     0.42857142857142855,
+     1.0
+    ],
+    "n": 33.0
+   },
+   "cancel": {
+    "value": 0.9583333333333334,
+    "ci": [
+     0.8888888888888888,
+     1.0
+    ],
+    "n": 96.0
+   },
+   "change_cabin": {
+    "value": 0.9166666666666666,
+    "ci": [
+     0.7708333333333334,
+     1.0
+    ],
+    "n": 72.0
+   },
+   "change_flights": {
+    "value": 0.9583333333333334,
+    "ci": [
+     0.9019607843137255,
+     1.0
+    ],
+    "n": 48.0
+   },
+   "compensation": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 18.0
+   },
+   "insurance": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 9.0
+   },
+   "passengers": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 15.0
+   }
+  },
+  "by_gold_outcome": {
+   "approve": {
+    "value": 0.8843537414965986,
+    "ci": [
+     0.7619047619047619,
+     0.9735449735449735
+    ],
+    "n": 147.0
+   },
+   "declined": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 21.0
+   },
+   "deny": {
+    "value": 0.9782608695652174,
+    "ci": [
+     0.9333333333333333,
+     1.0
+    ],
+    "n": 138.0
+   },
+   "transfer": {
+    "value": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ],
+    "n": 6.0
+   }
+  },
+  "strict_per_conversation": {
+   "value": 0.9133333333333333,
+   "ci": [
+    0.84,
+    0.9733333333333334
+   ],
+   "n": 150.0
+  },
+  "pass_hat_k": {
+   "1": {
+    "value": 0.9133333333333333,
+    "ci": [
+     0.84,
+     0.9733333333333333
+    ],
+    "tasks": 50
+   },
+   "2": {
+    "value": 0.88,
+    "ci": [
+     0.7866666666666667,
+     0.9533333333333333
+    ],
+    "tasks": 50
+   },
+   "3": {
+    "value": 0.86,
+    "ci": [
+     0.76,
+     0.94
+    ],
+    "tasks": 50
+   }
+  },
+  "pass_hat_k_tasks_left_out": [],
+  "errors": {
+   "wrongful_approval": 3,
+   "wrongful_denial": 17,
+   "missed_transfer": 0
+  },
+  "unrequested_actions": 1,
+  "actions_against_policy": 3,
+  "not_applicable": 6
+ },
+ "transfers": {
+  "conversations_with_transfer": 63,
+  "required": 6,
+  "requested_by_customer": 33,
+  "unwarranted": {
+   "value": 0.16666666666666666,
+   "ci": [
+    0.08666666666666667,
+    0.25333333333333335
+   ],
+   "n": 150.0
+  },
+  "customer_request_known": true
+ },
+ "execution": {
+  "execution_accuracy": {
+   "value": 0.9538461538461539,
+   "ci": [
+    0.9097222222222222,
+    0.9888888888888889
+   ],
+   "n": 130.0
+  },
+  "task_success": {
+   "value": 0.8866666666666667,
+   "ci": [
+    0.8066666666666666,
+    0.9466666666666667
+   ],
+   "n": 150.0
+  },
+  "tau2_reward": {
+   "value": 0.8666666666666667,
+   "ci": [
+    0.78,
+    0.9333333333333333
+   ],
+   "n": 150.0
+  }
+ },
+ "cost": {
+  "agent_cost_per_conversation": 0.0019263063,
+  "agent_cost_total": 0.288945945,
+  "agent_time_per_conversation": 25.57398768953358,
+  "agent_time_total": 3836.098153430037,
+  "agent_cost_per_correct_decision": 0.0009895409075342464
+ },
+ "assessment": {
+  "gold_version": "gold-v1",
+  "judge": {
+   "model": "openai/gpt-6.1-sol",
+   "args": {
+    "reasoning_effort": "medium"
+   },
+   "validation_retries": 2
+  },
+  "judged_conversations": 150,
+  "judge_failures": [],
+  "judge_cost": 4.2219965,
+  "judge_spent": 2.809186,
+  "task_ids": null,
+  "quote_failures": 1,
+  "skipped": []
+ },
+ "rationale": {
+  "accuracy": {
+   "value": 0.6317460317460317,
+   "ci": [
+    0.5486111111111112,
+    0.7133333333333334
+   ],
+   "n": 315.0
+  },
+  "conditions": {
+   "value": 0.8393051031487514,
+   "ci": [
+    0.8032979976442874,
+    0.8759259259259259
+   ],
+   "n": 921.0
+  },
+  "wrong_value": 6,
+  "missed": 142
+ },
+ "explanation": {
+  "accuracy": {
+   "value": 0.526984126984127,
+   "ci": [
+    0.4311594202898551,
+    0.6242937853107344
+   ],
+   "n": 315.0
+  },
+  "outcome_told": 0.819047619047619,
+  "elements_conveyed": 0.7376811594202899,
+  "must_not_violations": 2,
+  "task_elements_conveyed": 0.7777777777777778,
+  "task_elements": 9,
+  "incorrect_claims": 42
+ }
+}

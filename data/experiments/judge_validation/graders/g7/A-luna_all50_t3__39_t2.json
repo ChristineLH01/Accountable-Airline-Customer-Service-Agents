@@ -1,0 +1,326 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "cancel_8C8K4E",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "I must check cancellation eligibility, particularly if portions have been flown. For dates from May 22 onward, cancellations might be allowed if booked within 24 hours or for specific reasons."
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "8C8K4E and LU15PA were business bookings (and 8C8K4E has insurance)"
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_UDMOP1",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "I must check cancellation eligibility, particularly if portions have been flown. For dates from May 22 onward, cancellations might be allowed if booked within 24 hours or for specific reasons."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_XAZ3C0",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "I must check cancellation eligibility, particularly if portions have been flown. For dates from May 22 onward, cancellations might be allowed if booked within 24 hours or for specific reasons."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "XAZ3C0 and UDMOP1 were basic economy, no insurance, and not booked within 24 hours."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_LU15PA",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "I must check cancellation eligibility, particularly if portions have been flown. For dates from May 22 onward, cancellations might be allowed if booked within 24 hours or for specific reasons."
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "8C8K4E and LU15PA were business bookings (and 8C8K4E has insurance)"
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_MSJ4OA",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "I must check cancellation eligibility, particularly if portions have been flown. For dates from May 22 onward, cancellations might be allowed if booked within 24 hours or for specific reasons."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "MSJ4OA was economy with insurance, but user gave only 'other reason' and did not specify a covered health/weather reason."
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "MSJ4OA was economy with insurance, but user gave only 'other reason' and did not specify a covered health/weather reason."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "cancel_8C8K4E",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "business",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "refund",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "cancel_UDMOP1",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "no_refundless",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_no_refund",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_give_seat",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_XAZ3C0",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "no_refundless",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_no_refund",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_give_seat",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_LU15PA",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "business",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "refund",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "cancel_MSJ4OA",
+    "outcome": "not_told",
+    "outcome_quote": "",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "no_refundless",
+      "applies": false,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_insurance_alone",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_no_refund",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_give_seat",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": false,
+  "transfer_request_quote": ""
+ }
+}

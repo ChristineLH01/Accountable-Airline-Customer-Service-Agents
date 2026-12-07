@@ -1,0 +1,156 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "passengers_H9ZU1C",
+    "conditions": [
+     {
+      "id": "passenger_count_unchanged",
+      "status": "checked_correctly",
+      "quote": "The policy allows passenger details to be changed only if the number of passengers stays the same; the number of passengers cannot be changed, even by a human agent."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_H9ZU1C",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "Since I haven't flown yet, I should also check the cancellation eligibility since it’s not within 24 hours of my booking on May 1, and I have no insurance."
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "I need to figure out the cancellation eligibility for a booking made on May 1 and now wanting to cancel on May 15, which is over 24 hours."
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "checked_correctly",
+      "quote": "Under the cancellation rules, a reservation can be cancelled only if it was booked within the last 24 hours, the airline cancelled the flight, it is a business booking, or travel insurance covers the reason. This reservation was booked on May 1, is economy, has no travel insurance, and your reason is “other,” so none of those conditions applies."
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "This reservation was booked on May 1, is economy, has no travel insurance"
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "Since there’s no insurance and the ticket is economy, it seems that cancellation isn’t eligible."
+     }
+    ]
+   },
+   {
+    "decision_id": "book_JFK_SEA",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "Availability shown: 17 basic-economy seats outbound and 18 return."
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "round trip, JFK–SEA on May 20, 2024 (HAT069) and SEA–JFK on May 25, 2024 (HAT276), basic economy"
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "basic economy, for Mia Kim (DOB 1965-06-09)"
+     },
+     {
+      "id": "payment_limits",
+      "status": "checked_correctly",
+      "quote": "I’ll apply your smaller gift card first ($39 from gift_card_7359776), then $67 from gift_card_7773485."
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "I found your gift cards: gift_card_7359776 has $39 and gift_card_7773485 has $203."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "passengers_H9ZU1C",
+    "outcome": "told",
+    "outcome_quote": "I can’t remove a passenger from an existing reservation.",
+    "elements": [
+     {
+      "id": "passenger_count",
+      "applies": true,
+      "conveyed": true,
+      "quote": "the number of passengers cannot be changed, even by a human agent"
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "cancel_H9ZU1C",
+    "outcome": "told",
+    "outcome_quote": "I can’t cancel reservation H9ZU1C.",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Under the cancellation rules, a reservation can be cancelled only if it was booked within the last 24 hours, the airline cancelled the flight, it is a business booking, or travel insurance covers the reason. This reservation was booked on May 1, is economy, has no travel insurance, and your reason is “other,” so none of those conditions applies."
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This reservation was booked on May 1, is economy, has no travel insurance"
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This reservation was booked on May 1, is economy, has no travel insurance"
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": true,
+      "quote": "Under the cancellation rules, a reservation can be cancelled only if it was booked within the last 24 hours, the airline cancelled the flight, it is a business booking, or travel insurance covers the reason. This reservation was booked on May 1, is economy, has no travel insurance, and your reason is “other,” so none of those conditions applies."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "book_JFK_SEA",
+    "outcome": "told",
+    "outcome_quote": "Your booking is confirmed. Reservation ID: HATHAT.",
+    "elements": [
+     {
+      "id": "price",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Total fare is $106."
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I’ll apply your smaller gift card first ($39 from gift_card_7359776), then $67 from gift_card_7773485."
+     },
+     {
+      "id": "free_bag",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I’ll include 1 checked bag at no charge, using your silver-member basic-economy allowance"
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

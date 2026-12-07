@@ -611,3 +611,32 @@ def _signed(diff: dict) -> str:
         lo, hi = diff["ci"]
         text += f" [{100 * lo:+.1f}, {100 * hi:+.1f}]"
     return text
+
+
+# --- publishing ---------------------------------------------------------------------
+
+
+def publish_files(run: Path) -> list[Path]:
+    """Compressed copies for the repository: ``results.json.gz`` (the
+    conversations without the raw API responses, which the assessment does not
+    use; costs and token counts stay on each message) and
+    ``assessment.json.gz``. Unzip both to re-run ``tau2 report`` on the run."""
+    import gzip
+
+    run = Path(run)
+    data = json.loads(results_path(run).read_text(encoding="utf-8"))
+    for simulation in data.get("simulations", []):
+        for message in simulation.get("messages", []):
+            message.pop("raw_data", None)
+            for step in message.get("internal_steps") or []:
+                step.pop("raw_data", None)
+    written = []
+    out = run / "results.json.gz"
+    out.write_bytes(gzip.compress(json.dumps(data).encode("utf-8"), mtime=0))
+    written.append(out)
+    assessment = run / ASSESSMENT_FILE
+    if assessment.exists():
+        out = run / "assessment.json.gz"
+        out.write_bytes(gzip.compress(assessment.read_bytes(), mtime=0))
+        written.append(out)
+    return written

@@ -1,0 +1,76 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "book_DTW_SEA_ivan_smith",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "One-way DTW to SEA on 2024-05-17 via HAT097 and HAT251, economy; both available"
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "Both segments available in economy; $175 + $200"
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "Book one reservation for Ivan Smith only: DTW to SEA on 2024-05-17 via HAT097 and HAT251, economy, no bags, no insurance."
+     },
+     {
+      "id": "payment_limits",
+      "status": "checked_correctly",
+      "quote": "$128 gift card and $247 credit card; certificate unused"
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "the confirmed $375 total uses two payment methods already on file"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "book_DTW_SEA_ivan_smith",
+    "outcome": "told",
+    "outcome_quote": "Your booking is confirmed. Reservation HATHAT is for Ivan Smith only, in economy, one-way from DTW to SEA on May 17, 2024, via HAT097 and HAT251.",
+    "elements": [
+     {
+      "id": "same_trip",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Reservation HATHAT is for Ivan Smith only, in economy, one-way from DTW to SEA on May 17, 2024, via HAT097 and HAT251."
+     },
+     {
+      "id": "price",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The total without checked bags or insurance is $375, so it’s not over $400."
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The total without checked bags or insurance is $375, so it’s not over $400. I would use $128 from your gift card and charge the remaining $247 to your credit card."
+     },
+     {
+      "id": "certificate_balance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The $375 total was paid with $128 from your gift card and $247 from your credit card; your certificate was not used."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

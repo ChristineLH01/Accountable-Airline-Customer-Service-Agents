@@ -1,0 +1,102 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_FQ8APE",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "The cabin change is allowed because the flights have not been flown"
+     },
+     {
+      "id": "whole_reservation",
+      "status": "checked_correctly",
+      "quote": "\"cabin\": \"economy\", \"flights\": [{\"flight_number\": \"HAT056\", \"date\": \"2024-05-25\"}, {\"flight_number\": \"HAT138\", \"date\": \"2024-05-25\"}]"
+     },
+     {
+      "id": "flights_available",
+      "status": "missed",
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "passengers_FQ8APE",
+    "conditions": [
+     {
+      "id": "passenger_count_unchanged",
+      "status": "checked_correctly",
+      "quote": "This keeps the passenger count unchanged."
+     }
+    ]
+   },
+   {
+    "decision_id": "baggage_FQ8APE",
+    "conditions": [
+     {
+      "id": "adding_bags",
+      "status": "checked_correctly",
+      "quote": "increase checked baggage from 0 to 3"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_cabin_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "The requested changes to reservation FQ8APE are complete: the passenger is now Omar Rossi, the cabin is economy",
+    "elements": [
+     {
+      "id": "cabin_allowed",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The cabin change was allowed because the flights had not been flown."
+     },
+     {
+      "id": "cost",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The economy fare was $209 higher than the original fare, and that difference was charged to your gift card."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "passengers_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "The requested changes to reservation FQ8APE are complete: the passenger is now Omar Rossi",
+    "elements": [
+     {
+      "id": "count_same",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This keeps the passenger count unchanged."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "baggage_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "the reservation includes 3 checked bags (0 paid bags)",
+    "elements": [
+     {
+      "id": "free_bags",
+      "applies": true,
+      "conveyed": true,
+      "quote": "As a gold member, your economy allowance is 3 free checked bags."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

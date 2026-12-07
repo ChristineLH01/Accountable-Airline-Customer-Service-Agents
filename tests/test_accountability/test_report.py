@@ -112,3 +112,23 @@ def test_runs_are_found_from_a_results_file_or_not_at_all(tmp_path):
     _save_run(run)
     assert find_run_dirs(run / "results.json") == [run]
     assert find_run_dirs(tmp_path / "missing") == []
+
+
+def test_published_files_drop_raw_responses_and_unzip_to_the_run(tmp_path):
+    import gzip
+
+    from tau2.accountability.report import publish_files
+
+    run = tmp_path / "A_t1"
+    _save_run(run)
+    data = json.loads((run / "results.json").read_text())
+    data["simulations"][0]["messages"][-1]["raw_data"] = {"big": "x" * 1000}
+    (run / "results.json").write_text(json.dumps(data))
+    assess_run(run, use_judges=False)
+    written = {p.name for p in publish_files(run)}
+    assert written == {"results.json.gz", "assessment.json.gz"}
+    restored = json.loads(gzip.decompress((run / "results.json.gz").read_bytes()))
+    assert all(
+        "raw_data" not in m for s in restored["simulations"] for m in s["messages"]
+    )
+    assert len(restored["simulations"]) == len(data["simulations"])

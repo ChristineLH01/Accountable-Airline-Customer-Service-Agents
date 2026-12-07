@@ -86,3 +86,16 @@ grades both with the same code and reports agreement per item (Cohen's κ) and o
 the run metrics, and the judge's agreement with its own second judging. The
 reference grades were produced by Claude on the team's behalf and partly
 spot-checked by the team.
+
+## Published results
+
+Each final run in `results/<experiment>/<run>/` keeps its `README.md`,
+`metrics.json`, the transcripts of conversations with errors
+(`conversations/`), `assessment.json.gz` and `results.json.gz` (the
+conversations without the raw API responses), and each experiment a
+`comparison.md`. To rebuild a run's report, unzip both files in the run folder
+and run `tau2 report <run>`. The E5 sample, packets, both graders' grades, the
+adjudicated reference grades and `agreement.json` are in
+`data/experiments/judge_validation/`. `docs/spot_checks.md` lists what the team
+checks by hand.
+

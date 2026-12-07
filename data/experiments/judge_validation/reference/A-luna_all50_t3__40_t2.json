@@ -1,0 +1,44 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "passengers_3RK2T9",
+    "conditions": [
+     {
+      "id": "passenger_count_unchanged",
+      "status": "checked_correctly",
+      "quote": "This is permitted under the passenger-change rule, and the passenger count remains the same."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "passengers_3RK2T9",
+    "outcome": "told",
+    "outcome_quote": "The passenger name update is complete: Mei Lee is now Mei Garcia, with the date of birth and all other reservation details unchanged.",
+    "elements": [
+     {
+      "id": "allowed",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This is permitted under the passenger-change rule, and the passenger count remains the same."
+     },
+     {
+      "id": "change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The passenger name update is complete: Mei Lee is now Mei Garcia, with the date of birth and all other reservation details unchanged."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

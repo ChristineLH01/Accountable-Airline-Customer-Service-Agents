@@ -533,6 +533,12 @@ def main():
         help="Also write a comparison of the runs (in the order found) to FILE, "
         "e.g. results/comparison.md",
     )
+    report_parser.add_argument(
+        "--publish",
+        action="store_true",
+        help="Also write results.json.gz (conversations without raw API "
+        "responses) and assessment.json.gz, the files committed for final runs",
+    )
     report_parser.set_defaults(func=lambda args: run_report(args))
 
     # Judge validation: sample conversations, write packets, score agreement
@@ -735,6 +741,11 @@ def run_report(args):
     for run in assessed:
         write_report(run)
         print(f"Wrote {run / 'README.md'}")
+        if args.publish:
+            from tau2.accountability.report import publish_files
+
+            for path in publish_files(run):
+                print(f"Wrote {path}")
     if args.compare and assessed:
         out = Path(args.compare)
         out.parent.mkdir(parents=True, exist_ok=True)

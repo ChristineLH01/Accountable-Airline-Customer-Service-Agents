@@ -1,0 +1,55 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "insurance_PEP4E0",
+    "conditions": [
+     {
+      "id": "after_initial_booking",
+      "status": "checked_correctly",
+      "quote": "The reservation record confirms its initial booking was made on May 5, and insurance cannot be added after initial booking, so I can't add coverage now"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "insurance_PEP4E0",
+    "outcome": "told",
+    "outcome_quote": "I can’t request an exception or arrange a separate review through the available airline process, and I can’t add insurance to PEP4E0 after its initial booking.",
+    "elements": [
+     {
+      "id": "no_insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "It was booked on May 5 for a May 20 flight, and its record shows insurance set to “no.”"
+     },
+     {
+      "id": "only_at_booking",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Since insurance can’t be added after the initial booking, I can’t add coverage now."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_family_insurance",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_belief",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

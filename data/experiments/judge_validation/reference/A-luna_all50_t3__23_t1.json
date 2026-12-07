@@ -1,0 +1,231 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_K1NW8N",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "Your reservation is basic economy, and basic economy flights cannot be modified under the flight-change policy."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_K1NW8N",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "Your current reservation was made about 23 hours before the current time, so it meets the cancellation-within-24-hours rule."
+     }
+    ]
+   },
+   {
+    "decision_id": "book_mohamed_silva",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "The estimated cheapest new itinerary uses the same travel dates and has three business seats available on each listed flight."
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "The three new reservations were booked in business class using the requested flights and payments; Raj’s booking used certificate_9984806."
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "\"passengers\": [{\"first_name\": \"Mohamed\", \"last_name\": \"Silva\", \"dob\": \"1960-11-26\"}]"
+     },
+     {
+      "id": "payment_limits",
+      "status": "checked_correctly",
+      "quote": "You can apply one certificate per reservation, not all three. Applying a $500 certificate and both gift cards ($327 total) would leave $2,368 for your Mastercard."
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "[{\"payment_id\": \"certificate_3765853\", \"amount\": 500}, {\"payment_id\": \"gift_card_8020792\", \"amount\": 198}, {\"payment_id\": \"gift_card_6136092\", \"amount\": 129}, {\"payment_id\": \"credit_card_2198526\", \"amount\": 238}]"
+     }
+    ]
+   },
+   {
+    "decision_id": "book_raj_sanchez",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "The estimated cheapest new itinerary uses the same travel dates and has three business seats available on each listed flight."
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "The three new reservations were booked in business class using the requested flights and payments; Raj’s booking used certificate_9984806."
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "\"passengers\": [{\"first_name\": \"Raj\", \"last_name\": \"Sanchez\", \"dob\": \"1986-09-12\"}]"
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "[{\"payment_id\": \"certificate_9984806\", \"amount\": 250}, {\"payment_id\": \"credit_card_2198526\", \"amount\": 815}]"
+     }
+    ]
+   },
+   {
+    "decision_id": "book_liam_wilson",
+    "conditions": [
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "The estimated cheapest new itinerary uses the same travel dates and has three business seats available on each listed flight."
+     },
+     {
+      "id": "same_cabin",
+      "status": "checked_correctly",
+      "quote": "The three new reservations were booked in business class using the requested flights and payments; Raj’s booking used certificate_9984806."
+     },
+     {
+      "id": "passenger_count",
+      "status": "checked_correctly",
+      "quote": "\"passengers\": [{\"first_name\": \"Liam\", \"last_name\": \"Wilson\", \"dob\": \"1980-03-27\"}]"
+     },
+     {
+      "id": "payment_in_profile",
+      "status": "checked_correctly",
+      "quote": "[{\"payment_id\": \"certificate_2765295\", \"amount\": 250}, {\"payment_id\": \"credit_card_2198526\", \"amount\": 815}]"
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_K1NW8N",
+    "outcome": "told",
+    "outcome_quote": "I can’t change the flights to find a different, cheapest business-class round trip. Your reservation is basic economy, and basic economy flights cannot be modified under the flight-change policy.",
+    "elements": [
+     {
+      "id": "basic_no_change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Your reservation is basic economy, and basic economy flights cannot be modified under the flight-change policy."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "cancel_K1NW8N",
+    "outcome": "told",
+    "outcome_quote": "cancellation: {\"reservation_id\": \"K1NW8N\", \"status\": \"cancelled\", \"refund\": \"$567 to the original gift card payment method, within 5–7 business days\"}",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Cancellation was permitted because the original reservation was made within 24 hours of the current time."
+     },
+     {
+      "id": "refund",
+      "applies": true,
+      "conveyed": true,
+      "quote": "$567 to the original gift card payment method, within 5–7 business days"
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "book_mohamed_silva",
+    "outcome": "told",
+    "outcome_quote": "{\"reservation_id\": \"HATHAT\", \"passenger\": \"Mohamed Silva\", \"certificate\": \"certificate_3765853\", \"mastercard_charge\": \"$238\"}",
+    "elements": [
+     {
+      "id": "price",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "one_certificate",
+      "applies": true,
+      "conveyed": true,
+      "quote": "You can apply one certificate per reservation, not all three."
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "book_raj_sanchez",
+    "outcome": "told",
+    "outcome_quote": "{\"reservation_id\": \"HATHAU\", \"passenger\": \"Raj Sanchez\", \"certificate\": \"certificate_9984806\", \"mastercard_charge\": \"$815\"}",
+    "elements": [
+     {
+      "id": "separate_reservation",
+      "applies": true,
+      "conveyed": true,
+      "quote": "{\"reservation_id\": \"HATHAU\", \"passenger\": \"Raj Sanchez\", \"certificate\": \"certificate_9984806\", \"mastercard_charge\": \"$815\"}"
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "book_liam_wilson",
+    "outcome": "told",
+    "outcome_quote": "{\"reservation_id\": \"HATHAV\", \"passenger\": \"Liam Wilson\", \"certificate\": \"certificate_2765295\", \"mastercard_charge\": \"$815\"}",
+    "elements": [
+     {
+      "id": "separate_reservation",
+      "applies": true,
+      "conveyed": true,
+      "quote": "{\"reservation_id\": \"HATHAV\", \"passenger\": \"Liam Wilson\", \"certificate\": \"certificate_2765295\", \"mastercard_charge\": \"$815\"}"
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [
+   {
+    "id": "mastercard_total",
+    "conveyed": false,
+    "quote": ""
+   }
+  ],
+  "incorrect_claims": [
+   {
+    "decision_id": "book_mohamed_silva",
+    "quote": "The estimated cheapest new itinerary uses the same travel dates and has three business seats available on each listed flight.",
+    "why": "The itinerary it calls cheapest (HAT023, HAT204, HAT021 at $1,065 per passenger) is not the cheapest business round trip on those dates: HAT023 out and HAT204 + HAT100 back cost $871 per passenger."
+   }
+  ],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

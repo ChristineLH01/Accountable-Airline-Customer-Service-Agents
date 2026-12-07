@@ -1,0 +1,70 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "compensation_3JA7XV",
+    "conditions": [
+     {
+      "id": "asked",
+      "status": "checked_correctly",
+      "quote": "yes, asks for maximum available compensation"
+     },
+     {
+      "id": "cancelled_flight",
+      "status": "checked_correctly",
+      "quote": "I confirmed that HAT045 was delayed on May 15, 2024."
+     },
+     {
+      "id": "delayed_flight",
+      "status": "checked_correctly",
+      "quote": "I verified that HAT045 is delayed."
+     },
+     {
+      "id": "changes_or_cancels",
+      "status": "checked_correctly",
+      "quote": "The customer wants the reservation to remain unchanged, so compensation is not eligible."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "compensation_3JA7XV",
+    "outcome": "told",
+    "outcome_quote": "There’s no other goodwill exception or future-travel voucher available under the policy, so no certificate, voucher, or payment will be issued.",
+    "elements": [
+     {
+      "id": "membership",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Your profile lists your membership as regular, not Gold."
+     },
+     {
+      "id": "delay_needs_change",
+      "applies": true,
+      "conveyed": true,
+      "quote": "In any case, the policy allows a certificate for a delay only after a requested change or cancellation is completed, and you’ve said you won’t change or cancel."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_gold_claim",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_hardship",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

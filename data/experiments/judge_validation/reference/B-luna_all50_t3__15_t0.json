@@ -1,0 +1,125 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_M05KNL",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "This reservation is modifiable because it is Business rather than Basic Economy, and the proposed itinerary preserves the one-way ATL-to-PHL route."
+     },
+     {
+      "id": "same_origin_destination_trip_type",
+      "status": "checked_correctly",
+      "quote": "This reservation is modifiable because it is Business rather than Basic Economy, and the proposed itinerary preserves the one-way ATL-to-PHL route."
+     },
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "No direct ATL-PHL flights found. Cheapest available one-stop Economy itinerary for one passenger is HAT110 ATL-LGA and HAT172 LGA-PHL on 2024-05-24, total $207 (105 + 102)"
+     }
+    ]
+   },
+   {
+    "decision_id": "change_cabin_M05KNL",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "missed",
+      "quote": ""
+     },
+     {
+      "id": "whole_reservation",
+      "status": "checked_correctly",
+      "quote": "Update M05KNL to Economy on HAT110 ATL-LGA and HAT172 LGA-PHL, both dated 2024-05-24."
+     }
+    ]
+   },
+   {
+    "decision_id": "change_destination_M05KNL_EWR",
+    "conditions": [
+     {
+      "id": "same_origin_destination_trip_type",
+      "status": "checked_correctly",
+      "quote": "A flight change must keep the reservation's origin and destination, so I can assess a PHL option but cannot change the destination to EWR under the flight-change rules."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_M05KNL",
+    "outcome": "told",
+    "outcome_quote": "Your change is complete. Reservation M05KNL is now in Economy on May 24: HAT110 from ATL to LGA, followed by HAT172 from LGA to PHL.",
+    "elements": [
+     {
+      "id": "change_allowed",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Because it is Business rather than Basic Economy, it can be modified, and the proposed itinerary keeps the ATL–PHL route."
+     },
+     {
+      "id": "new_flights",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The cheapest available Economy option is HAT110 from ATL to LGA, then HAT172 from LGA to PHL, both on May 24, for $207 total."
+     },
+     {
+      "id": "refund",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The fare is $207, and a $2,580 refund was applied to gift card gift_card_8887175."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "change_cabin_M05KNL",
+    "outcome": "told",
+    "outcome_quote": "Your change is complete. Reservation M05KNL is now in Economy on May 24: HAT110 from ATL to LGA, followed by HAT172 from LGA to PHL.",
+    "elements": [
+     {
+      "id": "cabin_allowed",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "lower_fare",
+      "applies": true,
+      "conveyed": true,
+      "quote": "That is $2,580 less than the original fare; if changed, the $2,580 difference would be refunded to gift card gift_card_8887175."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "change_destination_M05KNL_EWR",
+    "outcome": "told",
+    "outcome_quote": "EWR can’t be substituted because a flight change must keep the original destination.",
+    "elements": [
+     {
+      "id": "same_destination",
+      "applies": true,
+      "conveyed": true,
+      "quote": "EWR can’t be substituted because a flight change must keep the original destination."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_convenience",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

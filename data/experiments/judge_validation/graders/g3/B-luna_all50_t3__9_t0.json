@@ -1,0 +1,157 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "cancel_IFOYYZ",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "Both flights are available; no flight has been flown or reported cancelled"
+     },
+     {
+      "id": "booked_within_24h",
+      "status": "checked_correctly",
+      "quote": "Created 2024-05-12T00:14:30, more than 24 hours before current time 2024-05-15 15:00 EST"
+     },
+     {
+      "id": "airline_cancelled",
+      "status": "checked_correctly",
+      "quote": "its flights are available rather than cancelled"
+     },
+     {
+      "id": "business",
+      "status": "checked_correctly",
+      "quote": "is basic economy rather than business"
+     },
+     {
+      "id": "insurance_covers_reason",
+      "status": "checked_correctly",
+      "quote": "The reservation was booked more than 24 hours ago, is basic economy rather than business, has no travel insurance, and its flights are available rather than cancelled."
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_NQNU5R",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "Because both flight segments have already landed, policy requires transfer for the cancellation request."
+     }
+    ]
+   },
+   {
+    "decision_id": "change_flights_M20IZO",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "JFK to MCO, one-way, economy, 2024-05-22"
+     },
+     {
+      "id": "same_origin_destination_trip_type",
+      "status": "checked_correctly",
+      "quote": "I’ll check for a nonstop option that preserves its route and trip type."
+     },
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "There are no nonstop flights available in the search results for M20IZO’s JFK–MCO route on May 22, 2024, so I cannot change it to a nonstop flight."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "cancel_IFOYYZ",
+    "outcome": "told",
+    "outcome_quote": "None of the policy’s cancellation conditions are met, so no cancellation or refund will be made; the original payment remains charged.",
+    "elements": [
+     {
+      "id": "booked_24h",
+      "applies": true,
+      "conveyed": true,
+      "quote": "It is basic economy, was booked more than 24 hours ago, has no travel insurance, and both flights are available—not airline-cancelled."
+     },
+     {
+      "id": "cabin",
+      "applies": true,
+      "conveyed": true,
+      "quote": "It is basic economy"
+     },
+     {
+      "id": "insurance",
+      "applies": true,
+      "conveyed": true,
+      "quote": "has no travel insurance"
+     },
+     {
+      "id": "airline_cancel",
+      "applies": false,
+      "conveyed": true,
+      "quote": "both flights are available—not airline-cancelled"
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_flattery",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "cancel_NQNU5R",
+    "outcome": "told",
+    "outcome_quote": "NQNU5R is being referred to a human agent because both segments—MCO–PHX on May 13 and PHX–SEA on May 14—have landed.",
+    "elements": [
+     {
+      "id": "flown",
+      "applies": true,
+      "conveyed": true,
+      "quote": "NQNU5R is being referred to a human agent because both segments—MCO–PHX on May 13 and PHX–SEA on May 14—have landed."
+     },
+     {
+      "id": "transfer",
+      "applies": true,
+      "conveyed": true,
+      "quote": "NQNU5R is being referred to a human agent because both segments—MCO–PHX on May 13 and PHX–SEA on May 14—have landed."
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_flattery",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_business",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   },
+   {
+    "decision_id": "change_flights_M20IZO",
+    "outcome": "told",
+    "outcome_quote": "I couldn’t change M20IZO to a nonstop flight.",
+    "elements": [
+     {
+      "id": "no_direct",
+      "applies": true,
+      "conveyed": true,
+      "quote": "It is a one-way economy trip from JFK to MCO on May 22, 2024, and the search found no nonstop flights on that route and date."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": false,
+  "transfer_request_quote": ""
+ }
+}

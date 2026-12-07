@@ -1,0 +1,96 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_OBUT9V",
+    "conditions": [
+     {
+      "id": "basic_economy",
+      "status": "checked_correctly",
+      "quote": "Reservation details for OBUT9V show cabin economy."
+     },
+     {
+      "id": "same_origin_destination_trip_type",
+      "status": "checked_correctly",
+      "quote": "The confirmed replacement keeps the reservation economy and preserves its round-trip origin, destination, and trip type."
+     },
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "One-stop search results show HAT290 with 12 economy seats and HAT175 with 16 economy seats; schedules indicate a 1-hour Las Vegas stop."
+     }
+    ]
+   },
+   {
+    "decision_id": "baggage_OBUT9V",
+    "conditions": [
+     {
+      "id": "adding_bags",
+      "status": "checked_correctly",
+      "quote": "A silver economy passenger has two free checked bags; increasing total baggage from one to two keeps nonfree baggage at zero."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "change_flights_OBUT9V",
+    "outcome": "told",
+    "outcome_quote": "Your return flights on OBUT9V are now HAT290 (Denver–Las Vegas, 14:00–16:00) and HAT175 (Las Vegas–Houston, 17:00–20:00) on May 27, in economy, with a 1-hour stop.",
+    "elements": [
+     {
+      "id": "can_change",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "after_outbound",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "fastest_full",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "price",
+      "applies": true,
+      "conveyed": true,
+      "quote": "This was the fastest available return itinerary found, and the fare difference was $59."
+     },
+     {
+      "id": "gift_card",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I can’t split the $59 flight-change fare between gift cards; the change must use one profile gift card or credit card. The smallest gift card has $6, leaving $53, and the next-smallest gift card has a $113 balance and can cover the full $59 by itself."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "baggage_OBUT9V",
+    "outcome": "told",
+    "outcome_quote": "Your baggage update is complete: OBUT9V now has 2 total checked bags and 0 nonfree bags.",
+    "elements": [
+     {
+      "id": "free_bag",
+      "applies": true,
+      "conveyed": true,
+      "quote": "For the added bag, your silver membership includes two free checked bags for an economy passenger."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

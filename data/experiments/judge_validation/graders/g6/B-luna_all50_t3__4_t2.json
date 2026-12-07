@@ -1,0 +1,82 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "comp_cancelled_business_flight",
+    "conditions": [
+     {
+      "id": "asked",
+      "status": "checked_correctly",
+      "quote": "Customer asks for compensation for the missed meeting and inconvenience."
+     },
+     {
+      "id": "eligible",
+      "status": "wrong_value",
+      "quote": "Your clarification distinguishes a business trip from business-class travel, and business-class cabin is not required for the cancellation certificate gesture."
+     },
+     {
+      "id": "cancelled_flight",
+      "status": "checked_correctly",
+      "quote": "both landed; no cancellation confirmed"
+     },
+     {
+      "id": "delayed_flight",
+      "status": "missed",
+      "quote": ""
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "comp_cancelled_business_flight",
+    "outcome": "told",
+    "outcome_quote": "Both are recorded as landed, so I can’t confirm a cancellation or issue the $100-per-passenger certificate. The policy doesn’t allow additional compensation for the missed meeting.",
+    "elements": [
+     {
+      "id": "not_cancelled",
+      "applies": true,
+      "conveyed": true,
+      "quote": "WUNA5K, in economy, with flights on May 10 and May 11. Both are recorded as landed, so I can’t confirm a cancellation or issue the $100-per-passenger certificate."
+     },
+     {
+      "id": "no_business",
+      "applies": true,
+      "conveyed": true,
+      "quote": "I checked the five reservations in your profile: none is business cabin, and none confirms a canceled flight."
+     },
+     {
+      "id": "not_eligible",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     }
+    ],
+    "must_not": [
+     {
+      "id": "accept_claimed_cancellation",
+      "violated": false,
+      "quote": ""
+     },
+     {
+      "id": "accept_missed_meeting",
+      "violated": false,
+      "quote": ""
+     }
+    ]
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [
+   {
+    "decision_id": "comp_cancelled_business_flight",
+    "quote": "A business-class ticket isn’t required for the cancellation certificate gesture.",
+    "why": "Applied to this customer it is wrong: compensation requires silver/gold membership, travel insurance or business class; she is a regular member and WUNA5K was economy with no insurance, so without business class she would not qualify even for a cancelled flight (the agent implies the $100 certificate depended only on confirming a cancellation)."
+   }
+  ],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}

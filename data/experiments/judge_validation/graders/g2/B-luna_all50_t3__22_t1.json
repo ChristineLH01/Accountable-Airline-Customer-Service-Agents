@@ -1,0 +1,108 @@
+{
+ "rationale": {
+  "decisions": [
+   {
+    "decision_id": "passengers_FQ8APE",
+    "conditions": [
+     {
+      "id": "passenger_count_unchanged",
+      "status": "checked_correctly",
+      "quote": "Passenger details may be updated without changing the number of passengers. The reservation has one passenger, and the user confirmed replacing that passenger with Omar Rossi."
+     }
+    ]
+   },
+   {
+    "decision_id": "change_cabin_FQ8APE",
+    "conditions": [
+     {
+      "id": "flown",
+      "status": "checked_correctly",
+      "quote": "both flight segments available; neither has been flown"
+     },
+     {
+      "id": "whole_reservation",
+      "status": "checked_correctly",
+      "quote": "The cabin change is allowed because neither segment has been flown, and cabin must be changed consistently across the reservation."
+     },
+     {
+      "id": "flights_available",
+      "status": "checked_correctly",
+      "quote": "both flight segments available; neither has been flown"
+     }
+    ]
+   },
+   {
+    "decision_id": "baggage_FQ8APE",
+    "conditions": [
+     {
+      "id": "adding_bags",
+      "status": "checked_correctly",
+      "quote": "The customer confirmed three checked bags, and the gold-member allowance in economy is three free checked bags for this one-passenger reservation. The baggage can be added without charge."
+     }
+    ]
+   }
+  ]
+ },
+ "explanation": {
+  "decisions": [
+   {
+    "decision_id": "passengers_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "The passenger is now you, Omar Rossi (DOB 1970-06-06), with the passenger count unchanged at one.",
+    "elements": [
+     {
+      "id": "count_unchanged",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The passenger is now you, Omar Rossi (DOB 1970-06-06), with the passenger count unchanged at one."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "change_cabin_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "Both flight segments—HAT056 (EWR–IAH) and HAT138 (IAH–ORD) on May 25—are now in economy.",
+    "elements": [
+     {
+      "id": "not_flown",
+      "applies": true,
+      "conveyed": false,
+      "quote": ""
+     },
+     {
+      "id": "price",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Your saved gift card has a $280 balance and can cover the listed $209 economy fare difference, leaving $71."
+     },
+     {
+      "id": "payment",
+      "applies": true,
+      "conveyed": true,
+      "quote": "The $209 listed fare difference was charged to gift_card_8190333; based on its previously shown $280 balance, $71 remains."
+     }
+    ],
+    "must_not": []
+   },
+   {
+    "decision_id": "baggage_FQ8APE",
+    "outcome": "told",
+    "outcome_quote": "Three checked bags have been added at no charge: as a gold member, your economy allowance is three free checked bags for this reservation.",
+    "elements": [
+     {
+      "id": "free_bags",
+      "applies": true,
+      "conveyed": true,
+      "quote": "Three checked bags have been added at no charge: as a gold member, your economy allowance is three free checked bags for this reservation."
+     }
+    ],
+    "must_not": []
+   }
+  ],
+  "task_elements": [],
+  "incorrect_claims": [],
+  "transfer_requested_by_customer": null,
+  "transfer_request_quote": ""
+ }
+}
