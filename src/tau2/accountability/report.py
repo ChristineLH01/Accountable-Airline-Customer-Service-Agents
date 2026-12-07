@@ -9,8 +9,9 @@ For a run folder with an ``assessment.json`` this writes:
 - ``conversations/trial_<n>/task_<id>.md``: every conversation's transcript and
   assessment (trials numbered from 1, task numbers zero-padded).
 
-``comparison_markdown`` compares several runs, with paired differences
-against the first.
+``comparison_markdown`` compares several runs, with paired differences of
+each run against the first run on the same agent model (and of the first run
+on another model against the first run of all).
 """
 
 import json
@@ -601,8 +602,33 @@ COMPARED = [
 ]
 
 
+def _agent_model(assessment: RunAssessment) -> str:
+    info = assessment.run_info
+    return json.dumps(
+        [info.get("agent_llm"), info.get("agent_llm_args")], sort_keys=True
+    )
+
+
+def comparison_references(assessments: list[RunAssessment]) -> list[Optional[int]]:
+    """For each run, the run it is compared with: the first run on the same
+    agent model (so each agent is compared with the baseline on its model),
+    or, for the first run on a model, the first run of all (so models can be
+    compared). None for the first run."""
+    references: list[Optional[int]] = []
+    for i, assessment in enumerate(assessments):
+        same_model = [
+            j
+            for j in range(i)
+            if _agent_model(assessments[j]) == _agent_model(assessment)
+        ]
+        references.append(same_model[0] if same_model else (0 if i else None))
+    return references
+
+
 def comparison_markdown(runs: list[Path]) -> str:
-    """Headline metrics of each run, and paired differences against the first."""
+    """Headline metrics of each run, and paired differences: each run against
+    the first run on the same agent model, the first run on another model
+    against the first run of all."""
     assessments = [RunAssessment.load(Path(r) / ASSESSMENT_FILE) for r in runs]
     names = _run_names([Path(r) for r in runs])
     known = [_requests_known(a) for a in assessments]
@@ -610,9 +636,11 @@ def comparison_markdown(runs: list[Path]) -> str:
         "# Comparison of runs",
         "",
         "95% bootstrap intervals over tasks; differences are paired on the tasks "
-        f"both runs have, against `{names[0]}`. Unwarranted transfers of a run "
-        "assessed without the judges include transfers the customer asked for; "
-        "they are not compared with a judged run.",
+        "both runs have. Each run is compared with the first run on the same "
+        "agent model, and the first run on another model with the first run of "
+        "all. Unwarranted transfers of a run assessed without the judges include "
+        "transfers the customer asked for; they are not compared with a judged "
+        "run.",
         "",
         "| Run | Agent | "
         + " | ".join(label for label, _, _ in COMPARED)
@@ -641,15 +669,19 @@ def comparison_markdown(runs: list[Path]) -> str:
     if len(assessments) > 1:
         lines += [
             "",
-            "## Differences against the first run",
+            "## Paired differences",
             "",
-            "| Run | " + " | ".join(label for label, _, _ in COMPARED) + " |",
-            "|---|" + "---|" * len(COMPARED),
+            "| Run | Against | " + " | ".join(label for label, _, _ in COMPARED) + " |",
+            "|---|---|" + "---|" * len(COMPARED),
         ]
-        base = assessments[0]
-        for name, assessment, request_known in zip(
-            names[1:], assessments[1:], known[1:]
+        references = comparison_references(assessments)
+        for i, (name, assessment, request_known) in enumerate(
+            zip(names, assessments, known)
         ):
+            ref = references[i]
+            if ref is None:
+                continue
+            base = assessments[ref]
             same_judge = (
                 assessment.judge == base.judge
                 and assessment.prompt_versions == base.prompt_versions
@@ -663,12 +695,15 @@ def comparison_markdown(runs: list[Path]) -> str:
                 if needs == "judged" and not same_judge:
                     cells.append("not comparable (different judges)")
                     continue
-                if count is m.unwarranted_transfer_counts and request_known != known[0]:
+                if (
+                    count is m.unwarranted_transfer_counts
+                    and request_known != known[ref]
+                ):
                     cells.append("not comparable")
                     continue
                 diff = paired_difference(m.per_task(a, count), m.per_task(b, count))
                 cells.append(_signed(diff))
-            lines.append(f"| {name} | " + " | ".join(cells) + " |")
+            lines.append(f"| {name} | {names[ref]} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

@@ -58,7 +58,7 @@ def test_comparison_of_a_run_with_itself(tmp_path):
     _save_run(run)
     assess_run(run, use_judges=False)
     text = comparison_markdown([run, run])
-    assert "## Differences against the first run" in text
+    assert "## Paired differences" in text
     assert "+0.0 pp" in text
 
 
@@ -141,3 +141,19 @@ def test_renamed_agents_show_their_current_name():
 
     assert agent_name("llm_agent") == "`llm_agent`"
     assert agent_name("self_check_agent").startswith("`checklist_agent` (recorded as")
+
+
+def test_each_run_is_compared_with_the_baseline_on_its_model():
+    """A and B on two models: B is compared with A on the same model, and A on
+    the second model with A on the first."""
+    from tau2.accountability.assess import RunAssessment
+    from tau2.accountability.report import comparison_references
+
+    def run(model):
+        return RunAssessment.model_construct(
+            run_info={"agent_llm": model, "agent_llm_args": {"effort": "medium"}}
+        )
+
+    a_luna, a_sol, b_luna, b_sol = run("luna"), run("sol"), run("luna"), run("sol")
+    assert comparison_references([a_luna, a_sol, b_luna, b_sol]) == [None, 0, 0, 1]
+    assert comparison_references([a_luna, b_luna]) == [None, 0]

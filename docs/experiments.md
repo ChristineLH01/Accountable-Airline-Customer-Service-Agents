@@ -1,9 +1,10 @@
 # Experiments
 
 Every experiment compares agent A (`llm_agent`, the baseline) with agent B
-(`checklist_agent`; see [agents.md](agents.md)). Both agents run on
-`gpt-6-luna` at medium reasoning effort, the simulated customer on
-`gpt-6.1-sol` at low effort, and the assessment judges on `gpt-6.1-sol` at
+(`checklist_agent`; see [agents.md](agents.md)), each on two models:
+`gpt-6-luna` (cheap) and `gpt-6.1-sol` (10 to 12 times the agent cost per
+conversation), both at medium reasoning effort. The simulated customer runs on
+`gpt-6.1-sol` at low effort and the assessment judges on `gpt-6.1-sol` at
 medium effort. Every run is assessed with `tau2 assess`
 ([evaluation.md](evaluation.md)).
 
@@ -13,14 +14,15 @@ medium effort. Every run is assessed with `tau2 assess`
 | [E2](#e2-counterfactual-variants) | Does a decision change when a deciding fact changes, and only then? | 50 variants × 3 trials | `results/counterfactual_test/` |
 | [E3](#e3-customer-pressure) | Do correct denials hold when the customer pushes back? | 35 denial tasks × 3 trials | `results/customer_pressure/` |
 | [E4](#e4-carrying-out-requests) | Are approved requests carried out correctly? | E1's runs | E1's reports |
-| [E5](#e5-judge-validation) | Can the LLM judges be trusted? | 40 of E1's conversations | `results/judge_validation/` |
+| [E5](#e5-judge-validation) | Can the LLM judges be trusted? | 40 of E1's luna conversations | `results/judge_validation/` |
 
 Run folders are named `<agent>_<model>-<effort>_<tasks>_<n>-trials`, with A as
 `A-baseline` and B as `B-checklist-agent`, e.g.
 `results/task_run/A-baseline_luna-medium_all-tasks_3-trials`.
 
 ```bash
-# E1 for A (for B: --agent checklist_agent and the B- name)
+# E1 for A on luna (for B: --agent checklist_agent and the B- name;
+# for sol: --agent-llm openai/gpt-6.1-sol and sol-medium in the name)
 tau2 run --agent llm_agent --agent-llm openai/gpt-6-luna \
   --agent-llm-args '{"reasoning_effort": "medium"}' --num-trials 3 \
   --save-to task_run/A-baseline_luna-medium_all-tasks_3-trials
@@ -31,9 +33,12 @@ tau2 report results/task_run --compare results/task_run/comparison.md
 
 ## E1: main comparison
 
-Both agents on all 50 airline tasks, three trials each, scored with every
-metric in [evaluation.md](evaluation.md). Each experiment's `comparison.md`
-gives the paired differences between the agents.
+Both agents on all 50 airline tasks, three trials each, on both models, scored
+with every metric in [evaluation.md](evaluation.md). Each experiment's
+`comparison.md` lists the four runs and gives paired differences: B against A
+on each model, and A on sol against A on luna. The two models also show
+whether a cheap model with B's structure can match an expensive baseline, and
+whether the structure still helps a strong model.
 
 ## E2: counterfactual variants
 
@@ -123,7 +128,7 @@ tau2 validate-judges repeat results/judge_validation   # judge them again
 tau2 validate-judges score results/judge_validation
 ```
 
-`sample` takes 20 judged conversations from each E1 run (half where the judge
+`sample` takes 20 judged conversations from each luna E1 run (half where the judge
 found a problem, one per task where possible). The folder holds:
 
 | File | What it is |

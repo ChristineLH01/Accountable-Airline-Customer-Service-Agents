@@ -207,7 +207,9 @@ two tasks count, and the interval collapses to a point at 0% and 100%. pass^k
 is the chance that k trials of a task all succeed, averaged over the tasks that
 have all their trials (others are left out and listed). Differences between
 runs (`tau2 report --compare`) are paired: both runs use the same task
-resamples.
+resamples. Each run is compared with the first run on the same agent model (in
+the experiments, B with A on each model), and the first run on another model
+with the first run of all.
 
 ## Judges
 

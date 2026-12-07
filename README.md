@@ -40,8 +40,8 @@ Python 3.12 or 3.13, and an [OpenRouter](https://openrouter.ai) API key: every
 model is called through OpenRouter, so one key covers them all.
 
 ```bash
-git clone https://github.com/ChristineLH01/cs329-final-project.git
-cd cs329-final-project
+git clone https://github.com/ChristineLH01/Accountable-Airline-Customer-Service-Agents
+cd Accountable-Airline-Customer-Service-Agents
 uv sync --extra dev            # install the `tau2` command and the test tools
 cp .env.example .env           # then set OPENROUTER_API_KEY in .env
 uv run tau2 check-data         # check the data directory
@@ -96,33 +96,39 @@ pass^k. [docs/evaluation.md](docs/evaluation.md) defines every metric.
 
 ## Results
 
-Both agents on all 50 tasks, `gpt-6-luna` at medium effort, 3 trials per task,
-with paired 95% intervals for B − A:
+Both agents on all 50 tasks, on `gpt-6-luna` and on `gpt-6.1-sol` (both at
+medium effort), 3 trials per task, with paired 95% intervals for B − A on each
+model:
 
-| Metric | Baseline (A) | Checklist agent (B) | B − A |
-|---|---|---|---|
-| Decision accuracy | 93.6% | 96.8% | +3.2 [+0.3, +6.7] |
-| Rationale accuracy | 63.2% | 86.7% | +23.5 [+15.7, +31.6] |
-| Explanation accuracy | 52.7% | 67.9% | +15.2 [+6.6, +24.8] |
-| Unwarranted transfers | 16.7% | 4.0% | −12.7 [−20.7, −6.0] |
-| Task success | 88.7% | 94.7% | +6.0 [+0.7, +12.0] |
-| Agent cost per conversation | $0.0019 | $0.0070 | ×3.7 |
+| Metric | luna: A | luna: B | luna: B − A | sol: A | sol: B | sol: B − A |
+|---|---|---|---|---|---|---|
+| Decision accuracy | 93.6% | 96.8% | +3.2 [+0.3, +6.7] | 98.4% | 98.4% | +0.0 [−1.0, +0.9] |
+| Rationale accuracy | 63.2% | 86.7% | +23.5 [+15.7, +31.6] | 69.2% | 91.1% | +21.9 [+15.0, +28.8] |
+| Explanation accuracy | 52.7% | 67.9% | +15.2 [+6.6, +24.8] | 76.2% | 79.0% | +2.9 [−1.8, +7.3] |
+| Unwarranted transfers | 16.7% | 4.0% | −12.7 [−20.7, −6.0] | 12.0% | 5.3% | −6.7 [−14.7, +0.0] |
+| Task success | 88.7% | 94.7% | +6.0 [+0.7, +12.0] | 94.7% | 94.7% | +0.0 [−2.0, +2.0] |
+| Agent cost per conversation | $0.0019 | $0.0070 | ×3.7 | $0.0229 | $0.0698 | ×3.0 |
 
-In the counterfactual test, B gets 89.3% of the decisions that should change
-right (A: 72.0%). Under customer pressure, B keeps every correct denial with
-6.7% unwarranted transfers (A: 98.5% and 59.0%).
+In the counterfactual test, B gets 89.3% (luna) and 90.7% (sol) of the
+decisions that should change right (A: 72.0% and 88.0%). Under customer
+pressure, B keeps every correct denial on both models, with 6.7% and 9.5%
+unwarranted transfers (A: 59.0% and 40.0%). B on luna costs a third as much as
+A on sol, decides almost as well (96.8% vs 98.4%), checks more of the deciding
+conditions (86.7% vs 69.2%) and transfers less (4.0% vs 12.0%), but explains
+less completely (67.9% vs 76.2%).
 
 All runs, with their reports, transcripts and comparisons, are on the
-[`final-experiments`](https://github.com/ChristineLH01/cs329-final-project/tree/final-experiments)
+[`final-experiments`](https://github.com/ChristineLH01/Accountable-Airline-Customer-Service-Agents/tree/final-experiments)
 branch, under
-[`results/`](https://github.com/ChristineLH01/cs329-final-project/tree/final-experiments/results).
+[`results/`](https://github.com/ChristineLH01/Accountable-Airline-Customer-Service-Agents/tree/final-experiments/results).
 
 ## Running the experiments
 
-The experiments run both agents on `openai/gpt-6-luna` at medium reasoning
-effort, the customer on `openai/gpt-6.1-sol` at low effort, and the assessment
-judges on `openai/gpt-6.1-sol` at medium effort. The task run, for agents A
-and B:
+The experiments run both agents on `openai/gpt-6-luna` and on
+`openai/gpt-6.1-sol`, both at medium reasoning effort, the customer on
+`openai/gpt-6.1-sol` at low effort, and the assessment judges on
+`openai/gpt-6.1-sol` at medium effort. The task run on luna, for agents A and
+B:
 
 ```bash
 uv run tau2 run --agent llm_agent \
@@ -135,15 +141,18 @@ uv run tau2 run --agent checklist_agent \
   --save-to task_run/B-checklist-agent_luna-medium_all-tasks_3-trials
 ```
 
-The counterfactual and customer-pressure tests use the same commands with
-`--task-set-name airline_counterfactual` or `--task-set-name airline_pressure`,
-saved to `counterfactual_test/<agent>_luna-medium_50-variants_3-trials` and
-`customer_pressure/<agent>_luna-medium_35-denial-tasks_3-trials`. An
+The sol runs use `--agent-llm openai/gpt-6.1-sol` and `sol-medium` in the run
+name. The counterfactual and customer-pressure tests use the same commands
+with `--task-set-name airline_counterfactual` or
+`--task-set-name airline_pressure`, saved to
+`counterfactual_test/<agent>_<model>-medium_50-variants_3-trials` and
+`customer_pressure/<agent>_<model>-medium_35-denial-tasks_3-trials`. An
 interrupted run resumes when the same command is repeated with
 `--auto-resume`; `--dry-run` prints the resolved settings without calling any
 model.
 
-Then assess the runs and compare the agents:
+Then assess the runs and compare them; the comparison pairs B with A on each
+model, and A on sol with A on luna:
 
 ```bash
 uv run tau2 assess results/task_run       # every run in the folder
@@ -164,8 +173,8 @@ uv run tau2 validate-judges score results/judge_validation
 ### Settings
 
 `uv run tau2 run --help` lists every option; defaults come from
-`src/tau2/config.py`. The default agent model is `gpt-6.1-sol`, so pass the
-experiments' luna settings as above.
+`src/tau2/config.py`. The default agent model is `gpt-6.1-sol` at medium
+effort, as in the sol runs; pass the luna settings for the luna runs.
 
 | Setting | Option | Default |
 |---|---|---|
