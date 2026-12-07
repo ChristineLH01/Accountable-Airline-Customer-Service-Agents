@@ -1,0 +1,48 @@
+"""
+tau2: simulation framework for the tau-bench airline customer-service task
+(text, English).
+
+Main exports for easy access to key components.
+"""
+
+# Runner package: clean API for simulation execution
+# - Layer 1: run_simulation (execute pre-built orchestrator)
+# - Layer 2: build_* functions (construct instances from config/names)
+# - Layer 3: run_domain, run_tasks, run_single_task (batch execution)
+import tau2.runner as runner
+from tau2.agent.base.llm_config import LLMConfigMixin
+from tau2.agent.base_agent import HalfDuplexAgent
+from tau2.agent.llm_agent import LLMAgent
+from tau2.data_model.simulation import RunConfig, SimulationRun
+from tau2.data_model.tasks import Task
+from tau2.environment.environment import Environment
+from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
+from tau2.orchestrator.orchestrator import Orchestrator
+from tau2.registry import Registry, registry
+from tau2.run import run_domain
+from tau2.user.user_simulator import UserSimulator
+from tau2.user.user_simulator_base import HalfDuplexUser
+from tau2.utils.display import ConsoleDisplay, MarkdownDisplay
+
+__all__ = [
+    # Core
+    "Orchestrator",
+    "LLMAgent",
+    "LLMConfigMixin",
+    "UserSimulator",
+    "HalfDuplexAgent",
+    "HalfDuplexUser",
+    "Environment",
+    "Registry",
+    "registry",
+    "SimulationRun",
+    "Task",
+    "evaluate_simulation",
+    "EvaluationType",
+    "RunConfig",
+    "run_domain",
+    "runner",
+    # Utils
+    "ConsoleDisplay",
+    "MarkdownDisplay",
+]

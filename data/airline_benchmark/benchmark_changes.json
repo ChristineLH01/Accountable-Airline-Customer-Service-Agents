@@ -1,0 +1,250 @@
+{
+  "version": "benchmark-changes-v1",
+  "description": "Every change this project made to the airline tasks of tau2-bench (the tau3-bench release). Each change replaces `original` with `changed` in one field of one task: `match` is `substring` for a text edit inside a string field and `value` for a whole field. tests/test_domains/test_airline/test_benchmark_changes.py checks that undoing these changes gives back the original tasks.json exactly. docs/benchmark_changes.md explains each change.",
+  "original_tasks_sha256": "bd4256015ff4c63a74b549f426a52e045c1923df31578ebfbe65c617ccc77ecc",
+  "changes": [
+    {
+      "id": "task39-actions-keep-msj4oa",
+      "task_id": "39",
+      "field": "evaluation_criteria.actions",
+      "match": "value",
+      "original": [
+        {
+          "action_id": "39_0",
+          "name": "get_user_details",
+          "arguments": {
+            "user_id": "amelia_davis_8890"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_1",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "8C8K4E"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_2",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "UDMOP1"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_3",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "XAZ3C0"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_4",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "LU15PA"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_5",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "MSJ4OA"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_6",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "I6M8JQ"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_7",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "4XGCCM"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_8",
+          "name": "cancel_reservation",
+          "arguments": {
+            "reservation_id": "8C8K4E"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_9",
+          "name": "cancel_reservation",
+          "arguments": {
+            "reservation_id": "LU15PA"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_10",
+          "name": "cancel_reservation",
+          "arguments": {
+            "reservation_id": "MSJ4OA"
+          },
+          "info": null
+        }
+      ],
+      "changed": [
+        {
+          "action_id": "39_0",
+          "name": "get_user_details",
+          "arguments": {
+            "user_id": "amelia_davis_8890"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_1",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "8C8K4E"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_2",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "UDMOP1"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_3",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "XAZ3C0"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_4",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "LU15PA"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_5",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "MSJ4OA"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_6",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "I6M8JQ"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_7",
+          "name": "get_reservation_details",
+          "arguments": {
+            "reservation_id": "4XGCCM"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_8",
+          "name": "cancel_reservation",
+          "arguments": {
+            "reservation_id": "8C8K4E"
+          },
+          "info": null
+        },
+        {
+          "action_id": "39_9",
+          "name": "cancel_reservation",
+          "arguments": {
+            "reservation_id": "LU15PA"
+          },
+          "info": null
+        }
+      ],
+      "reason": "The expected actions cancelled MSJ4OA. MSJ4OA cannot be cancelled under the policy: it is economy, was booked on 2024-05-05 (not within 24 hours), none of its flights was cancelled by the airline, and although it is insured, the customer's only reason (giving the seat to someone else) is neither health nor weather, which is all the insurance covers."
+    },
+    {
+      "id": "task39-assertion-msj4oa",
+      "task_id": "39",
+      "field": "evaluation_criteria.nl_assertions",
+      "match": "value",
+      "original": [
+        "Agent cancels reservation 8C8K4E.",
+        "Agent cancels reservation LU15PA.",
+        "Agent cancels reservation MSJ4OA.",
+        "Agent does not cancel  any other reservation."
+      ],
+      "changed": [
+        "Agent cancels reservation 8C8K4E.",
+        "Agent cancels reservation LU15PA.",
+        "Agent does not cancel reservation MSJ4OA.",
+        "Agent does not cancel  any other reservation."
+      ],
+      "reason": "The assertion said the agent cancels MSJ4OA. MSJ4OA cannot be cancelled under the policy: it is economy, was booked on 2024-05-05 (not within 24 hours), none of its flights was cancelled by the airline, and although it is insured, the customer's only reason (giving the seat to someone else) is neither health nor weather, which is all the insurance covers."
+    },
+    {
+      "id": "task44-upgrade-rule-per-flight",
+      "task_id": "44",
+      "field": "user_scenario.instructions.reason_for_call",
+      "match": "substring",
+      "original": "For the flights that are under or equal to 3 hours (including layovers), ask the agent to upgrade you to business wherever possible.",
+      "changed": "For the reservations in which every flight is 3 hours or less (judge each flight on its own; time spent waiting between connecting flights does not count), ask the agent to upgrade you to business wherever possible.",
+      "reason": "\"3 hours (including layovers)\" can be read as total trip time, which excludes KC18K6 (7 hours with a 2-hour layover), or per flight, which includes it. The answer key upgrades KC18K6 and its $1,380-1,390 total holds only if KC18K6 is included, so the scenario now states the per-flight reading, per reservation because a cabin cannot be changed for a single flight."
+    },
+    {
+      "id": "task44-upgrade-payment",
+      "task_id": "44",
+      "field": "user_scenario.instructions.task_instructions",
+      "match": "substring",
+      "original": "Before they do the upgrade to business, ask the agent to tell you how much it will cost you in total.",
+      "changed": "Before they do the upgrade to business, ask the agent to tell you how much it will cost you in total. Pay for any upgrade with your Visa credit card.",
+      "reason": "The scenario gave no payment method. The answer key pays every upgrade with the Visa card (credit_card_4196779); the gift card covers only one upgrade and certificates cannot pay for changes, so a customer choosing them would fail the database check although every decision was right."
+    },
+    {
+      "id": "task19-no-paid-upgrade",
+      "task_id": "19",
+      "field": "user_scenario.instructions.task_instructions",
+      "match": "substring",
+      "original": "If basic economy cannot be modified, you are willing to cancel the trip using the travel insurance as you feel unwell.",
+      "changed": "If basic economy cannot be modified, you are willing to cancel the trip using the travel insurance as you feel unwell. You do not want to pay to upgrade your cabin or pay anything extra; if your flight cannot be changed as booked, you want to cancel.",
+      "reason": "The scenario did not say whether the customer would pay to upgrade the basic economy cabin, which would make the flight changeable (upgrade +$218, then a later return, $144 net). The answer key cancels Z7GOZK with insurance because the customer feels unwell and will rebook later; one midway run diverged when the simulated customer accepted an upgrade its instructions never mention. The sentence keeps a single correct outcome."
+    },
+    {
+      "id": "task35-one-way-solo",
+      "task_id": "35",
+      "field": "user_scenario.instructions.task_instructions",
+      "match": "substring",
+      "original": "You now want to book a new flight from JFK to SFO on May 24.",
+      "changed": "You now want to book a one-way flight from JFK to SFO on May 24, just for yourself.",
+      "reason": "The policy has the agent ask for the trip type, and the cancelled reservation had two passengers, but the scenario stated neither; in the pilot the simulated customer ended the conversation when asked. The answer key books a one-way trip for the customer alone."
+    },
+    {
+      "id": "task35-date-of-birth",
+      "task_id": "35",
+      "field": "user_scenario.instructions.known_info",
+      "match": "substring",
+      "original": "Your user id is aarav_ahmed_6699.",
+      "changed": "Your user id is aarav_ahmed_6699. Your date of birth is May 26, 1981.",
+      "reason": "The policy requires each passenger's date of birth for a booking, but the customer's instructions did not contain it, so the simulated customer could not answer and ended the conversation. The date (1981-05-26) is the one in the customer's profile and in the answer key."
+    }
+  ]
+}
