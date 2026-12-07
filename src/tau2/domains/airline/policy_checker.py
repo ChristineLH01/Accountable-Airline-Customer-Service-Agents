@@ -10,7 +10,7 @@ what the policy allows and which conditions decide it:
 - ``transfer``: the policy requires a transfer to a human agent.
 
 It serves two purposes: the tests check that it reproduces every decision in
-``data/gold/gold.json`` from its conditions (which catches labelling mistakes),
+``data/gold_standard/task_decisions.json`` from its conditions (which catches labelling mistakes),
 and the counterfactual experiment uses it to derive the expected decision when
 one database fact is changed. For that, conditions that combine several facts
 are derived from those facts when they are given: a cancellation's

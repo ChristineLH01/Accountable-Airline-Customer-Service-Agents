@@ -188,3 +188,27 @@ def test_outcomes_have_explanations(gold):
             if decision.outcome in ("deny", "approve", "transfer", "answer"):
                 assert decision.explanation.elements, decision.id
     assert counts["approve"] and counts["deny"] and counts["transfer"]
+
+
+def test_the_field_guide_covers_every_field():
+    """The gold file's ``fields`` section explains exactly the fields it has."""
+    from tau2.domains.airline import gold as g
+
+    guide = json.loads(g.GOLD_PATH.read_text(encoding="utf-8"))["fields"]
+    models = {
+        "task": g.TaskGold,
+        "decision": g.Decision,
+        "condition": g.Condition,
+        "action": g.Action,
+        "depends_on": g.Dependency,
+        "accepted_alternative": g.Alternative,
+        "explanation": g.Explanation,
+        "element": g.Element,
+        "must_not": g.MustNot,
+        "not_decision": g.NotDecision,
+        "provenance": g.Provenance,
+        "source_change": g.SourceChange,
+    }
+    assert set(guide) == set(models)
+    for kind, model in models.items():
+        assert set(guide[kind]) == set(model.model_fields), kind

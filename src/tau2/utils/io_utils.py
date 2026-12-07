@@ -48,7 +48,7 @@ _RUN_INTERNAL_DIRS = {"artifacts", "simulations", "notes"}
 def find_run_dirs(root: str | Path) -> list[Path]:
     """Run directories (folders holding a ``results.json``) at or under ``root``.
 
-    Runs may be nested, e.g. ``results/main/A-luna_all50_t3/``. The search
+    Runs may be nested, e.g. ``results/task_run/A-baseline_luna-medium_all-tasks_3-trials/``. The search
     does not descend into a run directory or into run-internal folders
     (``artifacts/``, ``simulations/``, ``notes/``).
     """

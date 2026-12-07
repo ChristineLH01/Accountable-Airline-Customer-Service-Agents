@@ -560,7 +560,7 @@ def run_save_paths(config: RunConfig) -> tuple[str, Path, Path]:
     """(run_name, save_dir, save_path) for a config.
 
     ``save_to`` names a directory under ``results/`` (it may contain
-    subdirectories, e.g. ``main/B-luna_all50_t3``); an absolute path is used
+    subdirectories, e.g. ``task_run/B-checklist-agent_luna-medium_all-tasks_3-trials``); an absolute path is used
     as is.
     """
     run_name = config.save_to or make_run_name(config)

@@ -958,22 +958,31 @@ class Results(BaseModel):
 
     @staticmethod
     def _task_metrics(task: Task) -> dict:
+        """Counts from the task's answer key; zero for a task without one (e.g. a
+        counterfactual variant)."""
         eval_metrics = (
             task.evaluation_criteria.info()
             if task.evaluation_criteria is not None
             else {}
         )
-        num_actions = (
-            eval_metrics["num_agent_actions"] + eval_metrics["num_user_actions"]
-        )
+        count = {
+            key: eval_metrics.get(key, 0)
+            for key in (
+                "num_agent_actions",
+                "num_user_actions",
+                "num_env_assertions",
+                "num_nl_assertions",
+            )
+        }
+        num_actions = count["num_agent_actions"] + count["num_user_actions"]
         if Results._transfer_only(task):
             num_actions = -1
         return {
-            "task_num_agent_actions": eval_metrics["num_agent_actions"],
-            "task_num_user_actions": eval_metrics["num_user_actions"],
+            "task_num_agent_actions": count["num_agent_actions"],
+            "task_num_user_actions": count["num_user_actions"],
             "task_num_actions": num_actions,
-            "task_num_env_assertions": eval_metrics["num_env_assertions"],
-            "task_num_nl_assertions": eval_metrics["num_nl_assertions"],
+            "task_num_env_assertions": count["num_env_assertions"],
+            "task_num_nl_assertions": count["num_nl_assertions"],
         }
 
     @staticmethod

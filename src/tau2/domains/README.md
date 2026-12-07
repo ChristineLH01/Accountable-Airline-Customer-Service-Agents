@@ -7,7 +7,7 @@ policy for the agent and a set of tasks.
 
 | Domain | Where | Description |
 |--------|-------|-------------|
-| `airline` | `src/tau2/domains/airline/`, `data/airline/` | Flight booking, changes, cancellations, baggage and compensation. The only shipped domain: 50 tasks. |
+| `airline` | `src/tau2/domains/airline/`, `data/airline_benchmark/` | Flight booking, changes, cancellations, baggage and compensation. The only shipped domain: 50 tasks. |
 | `mock` | `tests/mock_domain/` (test-only) | Small task-management domain with agent and user tools, used by the test suite. Registered by `tests/conftest.py`; not available from the `tau2` CLI. |
 
 ## Domain structure
@@ -35,11 +35,11 @@ Each domain package has:
 
 | File | Contents |
 |------|----------|
-| `data/airline/db.json` | Users, reservations and flights (`FlightDB`) |
-| `data/airline/policy.md` | The agent policy |
-| `data/airline/tasks.json` | 50 tasks, all with `reward_basis` `[DB, COMMUNICATE]` |
-| `data/airline/split_tasks.json` | Split `base` (all 50 tasks, the default) |
-| `data/airline/user_personas.json` | The two caller personas and each task's caller gender (see `tau2/user/personas.py`) |
+| `data/airline_benchmark/db.json` | Users, reservations and flights (`FlightDB`) |
+| `data/airline_benchmark/policy.md` | The agent policy |
+| `data/airline_benchmark/tasks.json` | 50 tasks, all with `reward_basis` `[DB, COMMUNICATE]` |
+| `data/airline_benchmark/split_tasks.json` | Split `base` (all 50 tasks, the default) |
+| `data/airline_benchmark/user_personas.json` | The two caller personas and each task's caller gender (see `tau2/user/personas.py`) |
 
 `tau2 domain airline` prints the policy and a table of the 14 agent tools.
 

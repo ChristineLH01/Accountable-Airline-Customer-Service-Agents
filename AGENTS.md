@@ -40,7 +40,7 @@ cache in `config.py`.
 | Command | What it does |
 |---------|-------------|
 | `make test` | Run the test suite (no API keys needed) |
-| `make smoke` | One task, one trial, run and assessed with every metric (calls models; a few cents) |
+| `make smoke` | A quick preview of the task run, counterfactual test and customer-pressure test on four tasks (`make smoke-task-run`, `smoke-counterfactual`, `smoke-pressure` for one), one trial each on the luna setup, assessed with every metric (calls models; well under $1 per command; `AGENT=checklist_agent` for B, `TASKS="7 12"` for other tasks) |
 | `make test-live` | Run tests that call real models (`--run-live-api -m live_api`; costs money) |
 | `make lint` / `make format` / `make lint-fix` | Ruff |
 | `make check-all` | Lint + format (same as the pre-commit hook) |
@@ -53,28 +53,34 @@ Always run `make check-all` and `make test` before committing.
 
 ```bash
 tau2 run --agent-llm openai/gpt-6.1-sol --user-llm openai/gpt-6.1-sol --num-trials 1 --num-tasks 5
-tau2 run --num-trials 4 --max-concurrency 10 --save-to main/my-run
+tau2 run --num-trials 4 --max-concurrency 10 --save-to task_run/A-baseline_luna-medium_all-tasks_3-trials
 # Resume an interrupted run: repeat the original command with --auto-resume
-tau2 run --num-trials 4 --max-concurrency 10 --save-to main/my-run --auto-resume
+tau2 run --num-trials 4 --max-concurrency 10 --save-to task_run/A-baseline_luna-medium_all-tasks_3-trials --auto-resume
 tau2 run --dry-run                               # print the resolved RunConfig
-tau2 view --file results/main/my-run             # browse results
-tau2 evaluate-trajs results/main/my-run          # re-score saved runs
-tau2 assess results/main/my-run                  # metrics against the gold standard
-tau2 report results/main --compare results/comparison.md
+tau2 view --file results/task_run/A-baseline_luna-medium_all-tasks_3-trials             # browse results
+tau2 evaluate-trajs results/task_run/A-baseline_luna-medium_all-tasks_3-trials          # re-score saved runs
+tau2 assess results/task_run/A-baseline_luna-medium_all-tasks_3-trials                  # metrics against the gold standard
+tau2 report results/task_run --compare results/task_run/comparison.md
 tau2 domain airline                              # policy + tool reference
 ```
 
 Results go to `results/<save_to>/results.json`; `<save_to>` may be nested
 (`<experiment>/<run>`), and `tau2 view`, `evaluate-trajs`, `assess` and
 `report` find nested runs under a folder. `tau2 assess` writes
-`assessment.json`, `metrics.json` and `README.md` into the run folder.
+`assessment.json`, `metrics.json`, `README.md` and every conversation's
+transcript (`conversations/trial_<n>/task_<id>.md`, or
+`variant_<NN>_task_<id>.md` for E2's variants) into the run folder. Final
+runs are named `results/<experiment>/<agent>_<model>-<effort>_<tasks>_<n>-trials`
+(experiments `task_run`, `counterfactual_test`, `customer_pressure`; agents
+`A-baseline` and `B-checklist-agent`), e.g.
+`results/task_run/B-checklist-agent_luna-medium_all-tasks_3-trials`.
 `results/` is git-ignored.
 
 ## Architecture
 
 ```
 src/tau2/
-├── agent/           # HalfDuplexAgent base, LLMAgent (A), SelfCheckAgent (B)
+├── agent/           # HalfDuplexAgent base, LLMAgent (A), ChecklistAgent (B)
 ├── user/            # UserSimulator, guideline scaffold (guidelines.py), caller personas (personas.py)
 ├── orchestrator/    # Orchestrator: turn-based agent/user/environment loop
 ├── environment/     # Environment, ToolKitBase, Tool, DB base classes
@@ -92,26 +98,29 @@ src/tau2/
 ```
 
 Other top-level directories:
-- `data/airline/` — `db.json`, `policy.md`, `tasks.json` (50 tasks),
+- `data/airline_benchmark/` — `db.json`, `policy.md`, `tasks.json` (50 tasks),
   `split_tasks.json` (`base`, all 50 tasks), `user_personas.json`,
   `benchmark_changes.json` (every edit to `tasks.json`, reversible)
-- `data/gold/` — `gold.json` (the gold standard: every decision of the 50
-  tasks, its conditions and explanation; load with
+- `data/gold_standard/` — `task_decisions.json` (the gold standard: every
+  decision of the 50 tasks, its conditions and explanation, with a guide to
+  every field at the top; load with
   `tau2.domains.airline.gold.load_gold()`) and `policy_clauses.json` (an id for
   every policy rule); `docs/gold_standard.md` explains it.
   `src/tau2/domains/airline/policy_checker.py` is evaluation-only rule code
   that reproduces every gold decision; agents must never import it.
-- `data/experiments/` — E2's counterfactual variants (task set
-  `airline_counterfactual`), E3's pressure rule (`airline_pressure`) and E5's
-  judge-validation sample; see `docs/experiments.md`
+- `data/experiments/` — `counterfactual_variants.json` (E2's variants, task
+  set `airline_counterfactual`) and `customer_pressure.json` (E3's pressure
+  rule and its 35 tasks, task set `airline_pressure`); see
+  `docs/experiments.md`
 - `tests/` — pytest suite; `tests/mock_domain/` is a tiny test-only domain
   registered as `mock` by `tests/conftest.py`
-- `results/` — run outputs (`results/<save_to>/`), git-ignored
-- `docs/` — `PLAN.md` (the project plan and decision log),
-  `benchmark_changes.md` (what differs from τ²-bench's airline benchmark),
-  `gold_standard.md`, `agents.md` (A and B), `evaluation.md` (the project's
-  metrics),
-  `tau2_reward.md` (τ²-bench's reward), running simulations
+- `results/` — run outputs (`results/<save_to>/`), git-ignored except the
+  published final runs (`task_run/`, `counterfactual_test/`,
+  `customer_pressure/`) and E5's `judge_validation/`
+- `docs/` — `benchmark_changes.md` (what differs from τ²-bench's airline
+  benchmark), `gold_standard.md`, `agents.md` (A and B), `evaluation.md` (the
+  project's metrics), `experiments.md` (E1–E5), `tau2_reward.md` (τ²-bench's
+  reward), `running_simulations.md` (the Python API)
 
 ## Key Patterns
 
@@ -145,7 +154,7 @@ The agent sees `policy.md`, then `AGENT_DECISION_EXPLANATION_CLAUSE`, then
 `AGENT_LANGUAGE_CLAUSE` (`runner/build.py`, `agent_domain_policy`). The
 explanation clause is the project's addition: it asks the agent to tell the
 customer the decision and its policy-based reason whenever it approves, denies
-or partly approves a request. Agent B (`self_check_agent`) sees the same text
+or partly approves a request. Agent B (`checklist_agent`) sees the same text
 plus its own instructions, over a numbered copy of the policy
 (`docs/agents.md`); its prompt and private tool schemas are pinned too. The
 user simulator sees the English text scaffold
@@ -170,7 +179,7 @@ Two separate layers; keep them apart:
   `COMMUNICATE` uses a semantic LLM judge by default (`--communicate-scorer
   substring` for the original substring match). See `docs/tau2_reward.md`.
 - **`accountability/`** is the project's assessment, computed afterwards
-  from a saved run against `data/gold/gold.json`: decision accuracy from
+  from a saved run against `data/gold_standard/task_decisions.json`: decision accuracy from
   replayed tool calls, rationale and explanation judges (quotes verified,
   pass rules in code, verdicts cached in `judgments.json`), transfers,
   execution (E4), cost and time, with task-resampled 95% intervals. It may use
@@ -215,7 +224,7 @@ refactor: remove the conversation review and authentication diagnostics
 - **`.env`**: never commit it. Use `.env.example` as the reference.
 - **`data/`**: the airline data defines the benchmark. Changing `tasks.json`,
   `db.json` or `policy.md` changes results; do it deliberately and document it.
-  Record every `tasks.json` edit in `data/airline/benchmark_changes.json` and
+  Record every `tasks.json` edit in `data/airline_benchmark/benchmark_changes.json` and
   `docs/benchmark_changes.md` (a test fails otherwise); a scenario edit must
   stay on one line.
 - **`config.py`**: single source of truth for defaults.

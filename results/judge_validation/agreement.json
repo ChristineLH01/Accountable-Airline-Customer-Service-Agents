@@ -1,0 +1,91 @@
+{
+ "conversations": 40,
+ "with_reference": 40,
+ "incomplete_references": {},
+ "judges": {
+  "main": [
+   "{\"model\": \"openai/gpt-6.1-sol\", \"prompt_versions\": [\"rationale-judge-v2\", \"explanation-judge-v2\"]}"
+  ],
+  "repeat": [
+   "{\"model\": \"openai/gpt-6.1-sol\", \"prompt_versions\": [\"rationale-judge-v2\", \"explanation-judge-v2\"]}"
+  ]
+ },
+ "judge_vs_reference": {
+  "condition": {
+   "n": 250,
+   "agreement": 0.976,
+   "kappa": 0.8059006211180122
+  },
+  "element": {
+   "n": 202,
+   "agreement": 0.9455445544554455,
+   "kappa": 0.8712704941776258
+  },
+  "explanation_passed": {
+   "n": 86,
+   "agreement": 0.8488372093023255,
+   "kappa": 0.633922724296005
+  },
+  "outcome_told": {
+   "n": 86,
+   "agreement": 1.0,
+   "kappa": 1.0
+  },
+  "rationale_all_correct": {
+   "n": 86,
+   "agreement": 0.9534883720930233,
+   "kappa": 0.8189473684210528
+  }
+ },
+ "judge_vs_itself": {
+  "condition": {
+   "n": 250,
+   "agreement": 0.996,
+   "kappa": 0.9708148494046229
+  },
+  "element": {
+   "n": 202,
+   "agreement": 1.0,
+   "kappa": 1.0
+  },
+  "explanation_passed": {
+   "n": 86,
+   "agreement": 0.9651162790697675,
+   "kappa": 0.9238938053097346
+  },
+  "outcome_told": {
+   "n": 86,
+   "agreement": 0.9883720930232558,
+   "kappa": 0.9029345372460496
+  },
+  "rationale_all_correct": {
+   "n": 86,
+   "agreement": 0.9883720930232558,
+   "kappa": 0.9585342333654773
+  }
+ },
+ "metrics_on_sample": {
+  "A-baseline_luna-medium_all-tasks_3-trials": {
+   "conversations": 20,
+   "judge": {
+    "rationale_accuracy": 0.8085106382978723,
+    "explanation_accuracy": 0.6808510638297872
+   },
+   "reference": {
+    "rationale_accuracy": 0.8085106382978723,
+    "explanation_accuracy": 0.7446808510638298
+   }
+  },
+  "B-checklist-agent_luna-medium_all-tasks_3-trials": {
+   "conversations": 20,
+   "judge": {
+    "rationale_accuracy": 0.8717948717948718,
+    "explanation_accuracy": 0.6410256410256411
+   },
+   "reference": {
+    "rationale_accuracy": 0.9230769230769231,
+    "explanation_accuracy": 0.7948717948717948
+   }
+  }
+ }
+}

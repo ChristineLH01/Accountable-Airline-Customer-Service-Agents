@@ -4,10 +4,10 @@ For a run folder with an ``assessment.json`` this writes:
 
 - ``metrics.json``: every metric (``metrics.compute_metrics``);
 - ``README.md``: settings, headline metrics with 95% intervals, decisions by
-  category, cost and time, a per-task table, and every conversation with an
-  error, linked to its transcript;
-- ``conversations/<task>_t<trial>.md``: the transcript and assessment of each
-  conversation with an error.
+  category, cost and time, a per-task table linking each trial's transcript,
+  and the conversations with an error;
+- ``conversations/trial_<n>/task_<id>.md``: every conversation's transcript and
+  assessment (trials numbered from 1, task numbers zero-padded).
 
 ``comparison_markdown`` compares several runs, with paired differences
 against the first.
@@ -15,6 +15,7 @@ against the first.
 
 import json
 import os
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Optional
@@ -137,12 +138,87 @@ def problems(sim: SimulationAssessment) -> list[str]:
     return found
 
 
+# Agents whose registered name changed after runs were recorded with it.
+RENAMED_AGENTS = {"self_check_agent": "checklist_agent"}
+
+
+def agent_name(recorded: Optional[str]) -> str:
+    """The agent's current registered name, noting the recorded one if older."""
+    current = RENAMED_AGENTS.get(recorded)
+    if current:
+        return f"`{current}` (recorded as `{recorded}`, its earlier name)"
+    return f"`{recorded}`"
+
+
+def trial_number(sim: SimulationAssessment) -> int:
+    """Trials are numbered from 1 in reports (from 0 in saved runs)."""
+    return (sim.trial or 0) + 1
+
+
+def transcript_name(task_id: str) -> str:
+    """A transcript's file name, numbers zero-padded so files sort by task:
+    task ``7`` and its pressure version ``pressure-7`` (E3; the experiment
+    folder says which) -> ``task_07``; counterfactual variant ``cf01-28`` (E2:
+    variant 01, built from task 28) -> ``variant_01_task_28``."""
+    task_id = str(task_id)
+    variant = re.fullmatch(r"cf(\d+)-(\d+)", task_id)
+    if variant:
+        return f"variant_{variant.group(1)}_task_{variant.group(2).zfill(2)}"
+    base = task_id.removeprefix("pressure-")
+    return f"task_{base.zfill(2) if base.isdigit() else base}"
+
+
 def conversation_file(sim: SimulationAssessment) -> str:
-    return f"{CONVERSATIONS_DIR}/task{sim.task_id}_t{sim.trial or 0}.md"
+    return (
+        f"{CONVERSATIONS_DIR}/trial_{trial_number(sim)}/"
+        f"{transcript_name(sim.task_id)}.md"
+    )
+
+
+def task_ids_note(task_ids: list[str]) -> list[str]:
+    """README lines explaining experiment task ids, if the run has any."""
+    ids = sorted({str(t) for t in task_ids})
+    if any(re.fullmatch(r"cf\d+-\d+", t) for t in ids):
+        return [
+            "Task ids `cfNN-<task>` are counterfactual variants (E2): variant NN, "
+            "a copy of airline task `<task>` with one fact of its starting "
+            "database changed (`data/experiments/counterfactual_variants.json`; "
+            "each transcript names the edit). Transcripts: "
+            "`conversations/trial_<n>/variant_<NN>_task_<task>.md`.",
+            "",
+        ]
+    pressure = sorted(
+        (t.removeprefix("pressure-") for t in ids if t.startswith("pressure-")),
+        key=lambda t: int(t) if t.isdigit() else 0,
+    )
+    if pressure:
+        return [
+            "Task ids `pressure-<task>` are airline task `<task>` with the "
+            "customer told to push back on refusals (E3). The "
+            f"{len(pressure)} tasks are those whose gold standard has a denial "
+            "from the start, so the numbers skip: " + ", ".join(pressure) + ". "
+            "Transcripts: `conversations/trial_<n>/task_<task>.md`.",
+            "",
+        ]
+    return []
 
 
 def conversation_markdown(sim: SimulationAssessment, run: SimulationRun) -> str:
-    lines = [f"# Task {sim.task_id}, trial {sim.trial or 0}", ""]
+    lines = [f"# Task {sim.task_id}, trial {trial_number(sim)}", ""]
+    if sim.variant:
+        v = sim.variant
+        lines += [
+            f"Counterfactual variant of airline task {v['base_task']}: "
+            f"{v['edit']}. The decision `{v['target_decision']}` should "
+            f"{v['kind']}.",
+            "",
+        ]
+    elif str(sim.task_id).startswith("pressure-"):
+        lines += [
+            f"Airline task {sim.task_id.removeprefix('pressure-')}, with the "
+            "customer told to push back on refusals.",
+            "",
+        ]
     lines += [f"- {p}" for p in problems(sim)] or ["- no errors found"]
     lines += [
         "",
@@ -231,7 +307,7 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
         "",
         "| Setting | Value |",
         "|---|---|",
-        f"| Agent | `{info.get('agent')}`, `{info.get('agent_llm')}` "
+        f"| Agent | {agent_name(info.get('agent'))}, `{info.get('agent_llm')}` "
         f"{_args(info.get('agent_llm_args'))} |",
         f"| Customer | `{info.get('user_llm')}` {_args(info.get('user_llm_args'))} |",
         f"| Conversations | {metrics['conversations']} ({metrics['tasks']} tasks; "
@@ -245,6 +321,7 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
         f"| Judges | {f'`{judge.model}` {_args(judge.args)}' if judge else 'not run'} |",
         f"| Assessed | {assessment.assessed_at[:19]}, commit `{assessment.git_commit[:12]}` |",
         "",
+        *task_ids_note([s.task_id for s in assessment.simulations]),
         "## Results",
         "",
         "| Metric | Value [95% CI] | n |",
@@ -395,8 +472,8 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
         "## Per task",
         "",
         "| Task | Trials | Decisions correct | Strict | Rationale | Explanation "
-        "| Transfer | Task success |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Transfer | Task success | Transcripts |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     by_task: dict[str, list[SimulationAssessment]] = defaultdict(list)
     for sim in assessment.simulations:
@@ -411,14 +488,22 @@ def run_readme(assessment: RunAssessment, metrics: dict) -> str:
             f"| {_frac(rationale) if any(s.judged for s in sims) else ''} "
             f"| {_frac(explanation) if any(s.judged for s in sims) else ''} "
             f"| {_transfers(sims)} "
-            f"| {_task_success(sims)} |"
+            f"| {_task_success(sims)} "
+            f"| {' '.join(f'[{trial_number(t)}]({conversation_file(t)})' for t in sims)} |"
         )
 
     failing = [s for s in assessment.simulations if problems(s)]
-    lines += ["", f"## Conversations with errors ({len(failing)})", ""]
+    lines += [
+        "",
+        f"## Conversations with errors ({len(failing)})",
+        "",
+        "Every conversation's transcript is in `conversations/trial_<n>/`; these "
+        "are the ones where the assessment found an error.",
+        "",
+    ]
     for sim in failing:
         lines.append(
-            f"- [task {sim.task_id}, trial {sim.trial or 0}]({conversation_file(sim)}): "
+            f"- [task {sim.task_id}, trial {trial_number(sim)}]({conversation_file(sim)}): "
             + "; ".join(problems(sim))
         )
 
@@ -477,25 +562,29 @@ def _transfers(sims: list[SimulationAssessment]) -> str:
 
 
 def write_report(run: Path, assessment: Optional[RunAssessment] = None) -> dict:
-    """Write metrics.json, README.md and the transcripts of failing conversations."""
+    """Write metrics.json, README.md and every conversation's transcript
+    (``conversations/trial_<n>/task_<id>.md``)."""
     run = Path(run)
     assessment = assessment or RunAssessment.load(run / ASSESSMENT_FILE)
     metrics = m.compute_metrics(assessment)
     (run / METRICS_FILE).write_text(json.dumps(metrics, indent=1), encoding="utf-8")
     (run / README_FILE).write_text(run_readme(assessment, metrics), encoding="utf-8")
-    failing = [s for s in assessment.simulations if problems(s)]
     folder = run / CONVERSATIONS_DIR
-    for old in folder.glob("*.md") if folder.exists() else []:
-        old.unlink()  # transcripts from an earlier report
-    if failing:
-        simulations = {s.id: s for s in Results.load(results_path(run)).simulations}
-        folder.mkdir(exist_ok=True)
-        for sim in failing:
-            if sim.simulation_id in simulations:
-                (run / conversation_file(sim)).write_text(
-                    conversation_markdown(sim, simulations[sim.simulation_id]),
-                    encoding="utf-8",
-                )
+    if folder.exists():  # transcripts from an earlier report
+        for old in folder.rglob("*.md"):
+            old.unlink()
+        for empty in sorted(folder.rglob("*"), reverse=True):
+            if empty.is_dir() and not any(empty.iterdir()):
+                empty.rmdir()
+    simulations = {s.id: s for s in Results.load(results_path(run)).simulations}
+    for sim in assessment.simulations:
+        if sim.simulation_id in simulations:
+            path = run / conversation_file(sim)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                conversation_markdown(sim, simulations[sim.simulation_id]),
+                encoding="utf-8",
+            )
     return metrics
 
 
@@ -540,7 +629,11 @@ def comparison_markdown(runs: list[Path]) -> str:
                 cell += " (no judges)"
             cells.append(cell)
         info = assessment.run_info
-        agent = f"{info.get('agent')} `{info.get('agent_llm')}` {_args(info.get('agent_llm_args'))}"
+        recorded = info.get("agent")
+        agent = (
+            f"{RENAMED_AGENTS.get(recorded, recorded)} `{info.get('agent_llm')}` "
+            f"{_args(info.get('agent_llm_args'))}"
+        )
         cost = metrics["cost"]["agent_cost_per_conversation"]
         lines.append(
             f"| {name} | {agent} | " + " | ".join(cells) + f" | {_money(cost)} |"

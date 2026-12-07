@@ -183,8 +183,8 @@ def test_tasks_are_plain_task_objects():
 
 
 def test_judge_validation_end_to_end(tmp_path, monkeypatch):
-    """Sample a judged run, write packets, and score: a reference that repeats
-    the judge's replies agrees perfectly."""
+    """Sample a judged run, write the judge prompts, judge again, and score: a
+    reference that repeats the judge's replies agrees perfectly."""
     from tau2.accountability import judges
     from tau2.accountability.assess import assess_run
     from tau2.data_model.simulation import Info, Results, UserInfo
@@ -211,24 +211,21 @@ def test_judge_validation_end_to_end(tmp_path, monkeypatch):
     Results(info=info, tasks=[], simulations=sims).save(run / "results.json")
     settings = judges.JudgeSettings(model="fake/judge", args={})
     assess_run(run, settings=settings)
-    assess_run(run, settings=settings, label="repeat2")
     out = tmp_path / "validation"
     items = validation.sample([run], per_run=2)
-    validation.write_packets(items, out)
-    assert len(list((out / "packets").glob("*.md"))) == 4
-    cache = json.loads((run / "judgments.json").read_text())
-    (out / "reference").mkdir()
-    for item in items:
-        (out / "reference" / f"{item['key']}.json").write_text(
-            json.dumps(
-                {
-                    "rationale": cache[f"{item['simulation_id']}:rationale"]["reply"],
-                    "explanation": cache[f"{item['simulation_id']}:explanation"][
-                        "reply"
-                    ],
-                }
-            )
-        )
+    validation.write_sample(items, out)
+    validation.repeat_judging(out, settings=settings)
+    assert not (run / "assessment_repeat.json").exists()
+    assert not (run / "judgments_repeat.json").exists()
+    assert len(list((out / "judge_prompts").glob("*.md"))) == 2
+    graded = validation.load_grades(out)
+    for item in graded:
+        assert item["judge"] and item["judge_repeat"]
+        item["reference"] = {
+            "rationale": item["judge"]["rationale"],
+            "explanation": item["judge"]["explanation"],
+        }
+    validation.save_grades(out, graded)
     result = validation.score(out)
     assert result["with_reference"] == 2
     for kind, stats in result["judge_vs_reference"].items():
@@ -268,3 +265,38 @@ def test_edits_the_checker_cannot_follow_are_left_out():
     for c in candidates:
         if c["fact"] in ("flight_status", "cabin"):
             assert c["category"] in ("cancel", "compensation"), c["edit"]
+
+
+def test_transcript_names():
+    from tau2.accountability.report import transcript_name
+
+    assert transcript_name("7") == "task_07" and transcript_name("42") == "task_42"
+    assert transcript_name("pressure-7") == "task_07"
+    assert transcript_name("cf01-28") == "variant_01_task_28"
+    assert transcript_name("cf04-7") == "variant_04_task_07"
+
+
+def test_pressure_task_ids_are_listed_once():
+    from tau2.accountability.report import task_ids_note
+
+    note = task_ids_note(["pressure-7", "pressure-10", "pressure-7"])[0]
+    assert "The 2 tasks" in note and "skip: 7, 10." in note
+
+
+def test_run_metrics_accept_tasks_without_an_answer_key():
+    """`tau2 run` prints a metrics table at the end; a counterfactual variant has
+    no τ²-bench answer key, which must not break it."""
+    from tau2.data_model.simulation import Results
+
+    variant = experiments.get_counterfactual_tasks()[0]
+    assert variant.evaluation_criteria is None
+    counts = Results._task_metrics(variant)
+    assert counts["task_num_actions"] == 0 and counts["task_num_nl_assertions"] == 0
+
+
+def test_variant_and_pressure_ids_of_base_tasks():
+    """The smoke tests pick each chosen task's variants and pressure version."""
+    variants = experiments.variant_ids(["7", "12"])
+    assert variants and all(v.endswith(("-7", "-12")) for v in variants)
+    assert experiments.pressure_ids(["7", "3"]) == ["pressure-7"]  # 3 has no denial
+    assert experiments.variant_ids(["999"]) == [] == experiments.pressure_ids(["999"])

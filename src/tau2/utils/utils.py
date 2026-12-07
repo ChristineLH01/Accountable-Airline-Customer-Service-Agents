@@ -26,9 +26,13 @@ RESULTS_DIR_ENV = os.getenv("TAU2_RESULTS_DIR")
 RESULTS_DIR = Path(RESULTS_DIR_ENV) if RESULTS_DIR_ENV else SOURCE_DIR / "results"
 
 
+# Data folders named other than their domain.
+DOMAIN_DATA_DIRS = {"airline": "airline_benchmark"}
+
+
 def domain_data_dir(domain: str) -> Path:
-    """Directory holding a domain's data files, e.g. ``data/airline``."""
-    return DATA_DIR / domain
+    """Directory holding a domain's data files, e.g. ``data/airline_benchmark``."""
+    return DATA_DIR / DOMAIN_DATA_DIRS.get(domain, domain)
 
 
 # Check if data directory exists and is accessible

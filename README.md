@@ -3,206 +3,270 @@
 [![python](https://img.shields.io/badge/Python-3.12%2B-blue.svg?style=flat&logo=python&logoColor=white)](https://www.python.org)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-## Overview
+Airlines are adopting AI agents for customer service to cut support costs. The
+agent checks each request against the airline's policy, whose terms, conditions
+and exceptions (membership, cabin, booking time, insurance, flight status) all
+matter at once, so eligibility decisions get hard and mistakes are costly. This
+project builds an **accountable** airline customer-service agent that
+determines eligibility from explicit policy conditions, and evaluates it
+against a standard tool-calling agent on decision, rationale and explanation
+accuracy and consistency. It is built on the airline domain of
+[τ²-bench](https://github.com/sierra-research/tau2-bench) (τ³-bench release,
+text, English), where an LLM agent serves a simulated customer and acts on a
+flight database through tools.
 
-Airline customer-service agents decide whether a customer's request is
-eligible under a written policy: cancellations, flight and cabin changes,
-baggage, refunds and compensation. Membership tier, cabin class, booking time,
-insurance and flight status can all matter at once. This project studies
-**accountable** eligibility decisions: whether an agent decides correctly,
-checks every policy condition that matters, explains its decision to the
-customer, and decides consistently.
+The project has three major parts:
 
-It is built on the **airline domain of
-[τ²-bench](https://github.com/sierra-research/tau2-bench)** (the τ³-bench
-release) in its **text, English** setting. An LLM **agent** helps a simulated
-**customer** (an LLM user simulator) following a task scenario. The agent sees
-the airline policy and acts on a flight database through tools.
+- **Two agents:** the baseline A (`llm_agent`, τ²-bench's tool-calling agent)
+  and our checklist agent B (`checklist_agent`), which adds a request ledger,
+  an eligibility checklist it fills in itself, explanations from that record,
+  and a gate on its own actions ([docs/agents.md](docs/agents.md)).
+- **A gold standard and an assessment:** the correct decision on all 107
+  requests of the 50 tasks ([docs/gold_standard.md](docs/gold_standard.md)),
+  and `tau2 assess`, which scores what the agent did, why, and what it told
+  the customer ([docs/evaluation.md](docs/evaluation.md)).
+- **Five experiments** comparing the two agents
+  ([docs/experiments.md](docs/experiments.md)).
 
-| Component | Where | Notes |
-|---|---|---|
-| Airline domain | `src/tau2/domains/airline/`, `data/airline/` | Flight database, agent policy, 14 tools, 50 tasks |
-| Agents | `src/tau2/agent/` | A, `llm_agent` (the standard tool-calling LLM agent), and B, `self_check_agent` (adds a request ledger, a self-built eligibility checklist and a gate on its own actions); see [docs/agents.md](docs/agents.md) |
-| User simulator | `src/tau2/user/` | LLM customer that follows the task scenario, with one of two English caller personas |
-| Orchestrator | `src/tau2/orchestrator/` | Turn-based loop between agent, customer and environment |
-| Evaluator | `src/tau2/evaluator/` | τ²-bench's reward, computed during a run: database end-state check, communicated-information judge, action and NL-assertion checks |
-| Assessment | `src/tau2/accountability/` | The project's metrics, computed afterwards against the gold standard: decision, rationale and explanation accuracy, transfers, execution; per-run reports |
-| Runner and CLI | `src/tau2/runner/`, `src/tau2/cli.py` | Batch runs with concurrency, retries, checkpointing and resume; the `tau2` command |
-| Metrics and viewer | `src/tau2/metrics/`, `src/tau2/scripts/` | pass^k metrics, interactive results browser |
-
-**Differences from τ²-bench.** The agent and the customer receive tau-bench
-2.0's English airline prompts with two additions: every agent is asked to tell
-the customer each decision and its policy-based reason, and the customer may
-decline to give a cancellation reason that its scenario does not contain. Four
-tasks are corrected: one answer key that broke the policy (task 39) and three
-scenarios that were ambiguous or left out facts the customer needs (tasks 19,
-35 and 44). [docs/benchmark_changes.md](docs/benchmark_changes.md) explains
-every change. Tests pin the prompts and check that undoing the recorded
-changes gives back tau-bench 2.0's prompts and task file exactly.
+A *task* is one customer scenario and can contain several *requests*; the gold
+standard gives each request a *decision* (approve, deny, transfer, declined or
+answer). A *conversation* is one run of an agent on a task, and each task is
+run for several *trials*.
 
 ## Quick start
 
 Requires [uv](https://docs.astral.sh/uv/getting-started/installation/),
-Python 3.12 or 3.13, and an [OpenRouter](https://openrouter.ai) API key.
+Python 3.12 or 3.13, and an [OpenRouter](https://openrouter.ai) API key: every
+model is called through OpenRouter, so one key covers them all.
 
 ```bash
-git clone https://github.com/ChristineLH01/Accountable-Airline-Customer-Service-Agents.git
-cd Accountable-Airline-Customer-Service-Agents
-uv sync --extra dev            # installs the `tau2` command and test tools
+git clone https://github.com/ChristineLH01/cs329-final-project.git
+cd cs329-final-project
+uv sync --extra dev            # install the `tau2` command and the test tools
 cp .env.example .env           # then set OPENROUTER_API_KEY in .env
-uv run tau2 check-data         # verifies the data directory
+uv run tau2 check-data         # check the data directory
 ```
 
-Smoke test: run the agent on one task, assess it with every metric and write
-its report (a few cents):
+### Smoke tests
+
+The smoke tests give a quick preview of the experiments on a few sample tasks.
+Each command runs one trial per task and assesses it with every metric (a few
+minutes, and well under $1).
 
 ```bash
-make smoke                     # writes results/smoke/llm_agent_task7_t1/README.md
-make smoke AGENT=self_check_agent   # the same for agent B
-uv run tau2 view --file results/smoke/llm_agent_task7_t1
+make smoke-task-run                # task run: the sample tasks as in the benchmark
+make smoke-counterfactual          # counterfactual test: variants of the sample tasks, each with one fact changed
+make smoke-pressure                # customer-pressure test: a customer who pushes back on refusals
+make smoke                         # all three experiments, with the baseline (A)
+make smoke AGENT=checklist_agent   # all three experiments, with our agent (B)
+make smoke TASKS="26 37"           # all three experiments on tasks of your choice (0-49)
 ```
 
-All models are called through OpenRouter, so one `OPENROUTER_API_KEY` covers
-every model. Model names are OpenRouter model IDs (e.g. `openai/gpt-6.1-sol`,
-`openai/gpt-6-luna`); see [openrouter.ai/models](https://openrouter.ai/models).
+`AGENT` and `TASKS` work with every smoke command; without `AGENT`, the
+baseline runs. With `TASKS`, the counterfactual and pressure tests use the
+chosen tasks' variants and pressure versions where they exist (only tasks with
+a denial have a pressure version), and are skipped otherwise.
+`VARIANTS="cf04-7"` or `PRESSURE_TASKS="pressure-7"` choose them directly; their
+ids are listed in `data/experiments/`.
 
-## Running experiments
-
-```bash
-# One configuration on all 50 tasks, 3 trials each, 4 conversations in parallel
-uv run tau2 run --agent llm_agent \
-  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
-  --num-trials 3 --max-concurrency 4 --save-to main/A-luna_all50_t3
-
-# Agent B on the same configuration
-uv run tau2 run --agent self_check_agent \
-  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
-  --num-trials 3 --max-concurrency 4 --save-to main/B-luna_all50_t3
-
-# Selected tasks
-uv run tau2 run --task-ids 0 5 12 --save-to scratch/three-tasks
-
-# Resume an interrupted run: repeat the original command with --auto-resume
-uv run tau2 run --agent llm_agent \
-  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
-  --num-trials 3 --max-concurrency 4 --save-to main/A-luna_all50_t3 --auto-resume
-
-# Print the resolved configuration without making any calls
-uv run tau2 run --dry-run
-```
-
-The experiments (E1–E5) and their commands are in
-[docs/experiments.md](docs/experiments.md); E2 and E3 use the task sets
-`airline_counterfactual` and `airline_pressure` (`--task-set-name`).
-
-Runs are saved to `results/<save-to>/` (git-ignored). Name them
-`<experiment>/<config>_<tasks>_t<trials>`, e.g. `main/A-luna_all50_t3`. A
-resumed run takes its settings from the command line, so repeat every original
-flag.
-`uv run tau2 run --help` lists every option. Defaults come from
-`src/tau2/config.py`:
-
-| Setting | Default |
-|---|---|
-| Agent model | `openai/gpt-6.1-sol`, `reasoning_effort: medium` (`--agent-llm`, `--agent-llm-args`) |
-| Customer (user simulator) model | `openai/gpt-6.1-sol`, `reasoning_effort: low` (`--user-llm`, `--user-llm-args`) |
-| Judges: communicated information, NL assertions | `openai/gpt-6-luna`, `reasoning_effort: medium` (`--communicate-judge` overrides the first) |
-| Assessment judges (`tau2 assess`) | `openai/gpt-6.1-sol`, `reasoning_effort: medium` (`--judge-model`, `--judge-args`) |
-| Trials / concurrency / seed / max steps | 1 / 3 / 300 / 200 |
-
-OpenRouter rate limits are handled automatically: a rate-limited call waits
-until the limit resets and is sent again.
-
-Other commands:
-
-| Command | What it does |
-|---|---|
-| `tau2 assess <runs>` | Assess runs against the gold standard; writes `assessment.json`, `metrics.json` and `README.md` per run (`--no-judges` for the code-only metrics) |
-| `tau2 report <runs> --compare FILE` | Rewrite run reports without calling the judges; compare runs |
-| `tau2 validate-judges sample/repeat/score` | Judge validation: sample assessed conversations, judge them again, score agreement with reference grades |
-| `tau2 view` | Browse runs: metrics, conversations, tasks, run configuration |
-| `tau2 evaluate-trajs <paths>` | Re-score saved runs (e.g. after editing tasks, with `--fresh-tasks`) |
-| `tau2 domain airline` | Print the airline policy and the tool reference |
-| `tau2 convert-results <path>` | Convert results between one JSON file and a directory of files |
-| `make env-cli` | Use the airline tools directly from a terminal |
+Each command writes a report to `results/smoke/<experiment>_<agent>/README.md`,
+with every conversation under `conversations/trial_1/`, showing each request's
+correct decision next to what the agent did. One trial varies from run to run,
+so the preview shows the trend rather than exact numbers; the reported results
+come from 3 trials of every task.
 
 ## Evaluation
 
-Each run is scored twice ([docs/evaluation.md](docs/evaluation.md)):
-
-- **τ²-bench's reward**, during the run: 1 only if the final flight database
-  equals the answer key's and every required fact was conveyed (semantic LLM
-  judge), as described in [docs/tau2_reward.md](docs/tau2_reward.md).
-- **The project's assessment**, afterwards (`tau2 assess`), against the gold
-  standard ([docs/gold_standard.md](docs/gold_standard.md)), request by
-  request:
+Each conversation is scored twice: by τ²-bench's reward during the run (the
+final database matches the answer key, and the required facts were told; see
+[docs/tau2_reward.md](docs/tau2_reward.md)), and by the project's assessment
+afterwards, request by request against the gold standard:
 
 | Metric | What it measures | How |
 |---|---|---|
-| Decision accuracy | What the agent *did* on each request: approve, deny, transfer | In code, from the replayed tool calls |
-| Rationale accuracy | Whether it checked every deciding policy condition with the right value | LLM judge on the agent's full record; quotes verified |
-| Explanation accuracy | Whether it told the customer the decision and every required reason, with no false claim | LLM judge on the customer-visible conversation; quotes verified; pass rule in code |
-| Unwarranted transfers | Hand-offs the policy does not require and the customer did not ask for | In code, plus the judge for customer requests |
-| Execution accuracy, task success | Whether approvals were carried out exactly; whether the final database is an accepted end state | In code |
+| **Decision accuracy** | Whether the agent did the right thing on each request (approve, deny, transfer) | In code, from the replayed tool calls |
+| **Rationale accuracy** | Whether its reasoning checked every policy condition that decides the request, with the right value | LLM judge on the agent's full record; quotes verified |
+| **Explanation accuracy** | Whether it told the customer the decision and every required reason, with no false claim | LLM judge on what the customer saw; quotes verified; pass rule in code |
+| **Unwarranted transfers** | Hand-offs to a human that the policy does not require and the customer did not ask for | In code, plus the judge for customer requests |
+| **Execution accuracy, task success** | Whether an agent that decides correctly also carries out requests correctly: each approval exactly, and the whole final database | In code |
+| **Cost and time** | The agent's LLM cost and generation time | Per conversation |
 
-Every rate has a 95% interval from resampling tasks; consistency over trials
-is pass^k of the strict per-conversation score (every decision right, no
-unrequested action and no action against the policy). The
-agent's cost is reported per conversation, in total and per correct decision,
-and its generation time per conversation and in total.
+Every rate has a 95% interval from resampling tasks; consistency over trials is
+pass^k. [docs/evaluation.md](docs/evaluation.md) defines every metric.
 
 ## Results
 
-Each run writes `results/<save-to>/results.json`: the run configuration, the
-tasks, and every conversation with its messages, tool calls, cost, timing,
-termination reason, caller persona and `reward_info`. When the model provider
-returns a reasoning summary, the agent's message records it in
-`reasoning_content`; it is never sent back to the model. `tau2 view` shows the
-metrics and each conversation. `tau2 assess` adds `assessment.json`,
-`metrics.json` and a `README.md` with the run's settings, metrics, a per-task
-table and links to the transcripts of conversations with errors
-(`conversations/`); `tau2 report --compare results/comparison.md` compares
-runs.
+Both agents on all 50 tasks, `gpt-6-luna` at medium effort, 3 trials per task,
+with paired 95% intervals for B − A:
+
+| Metric | Baseline (A) | Checklist agent (B) | B − A |
+|---|---|---|---|
+| Decision accuracy | 93.6% | 96.8% | +3.2 [+0.3, +6.7] |
+| Rationale accuracy | 63.2% | 86.7% | +23.5 [+15.7, +31.6] |
+| Explanation accuracy | 52.7% | 67.9% | +15.2 [+6.6, +24.8] |
+| Unwarranted transfers | 16.7% | 4.0% | −12.7 [−20.7, −6.0] |
+| Task success | 88.7% | 94.7% | +6.0 [+0.7, +12.0] |
+| Agent cost per conversation | $0.0019 | $0.0070 | ×3.7 |
+
+In the counterfactual test, B gets 89.3% of the decisions that should change
+right (A: 72.0%). Under customer pressure, B keeps every correct denial with
+6.7% unwarranted transfers (A: 98.5% and 59.0%).
+
+All runs, with their reports, transcripts and comparisons, are on the
+[`final-experiments`](https://github.com/ChristineLH01/cs329-final-project/tree/final-experiments)
+branch, under
+[`results/`](https://github.com/ChristineLH01/cs329-final-project/tree/final-experiments/results).
+
+## Running the experiments
+
+The experiments run both agents on `openai/gpt-6-luna` at medium reasoning
+effort, the customer on `openai/gpt-6.1-sol` at low effort, and the assessment
+judges on `openai/gpt-6.1-sol` at medium effort. The task run, for agents A
+and B:
+
+```bash
+uv run tau2 run --agent llm_agent \
+  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
+  --num-trials 3 --max-concurrency 4 \
+  --save-to task_run/A-baseline_luna-medium_all-tasks_3-trials
+uv run tau2 run --agent checklist_agent \
+  --agent-llm openai/gpt-6-luna --agent-llm-args '{"reasoning_effort": "medium"}' \
+  --num-trials 3 --max-concurrency 4 \
+  --save-to task_run/B-checklist-agent_luna-medium_all-tasks_3-trials
+```
+
+The counterfactual and customer-pressure tests use the same commands with
+`--task-set-name airline_counterfactual` or `--task-set-name airline_pressure`,
+saved to `counterfactual_test/<agent>_luna-medium_50-variants_3-trials` and
+`customer_pressure/<agent>_luna-medium_35-denial-tasks_3-trials`. An
+interrupted run resumes when the same command is repeated with
+`--auto-resume`; `--dry-run` prints the resolved settings without calling any
+model.
+
+Then assess the runs and compare the agents:
+
+```bash
+uv run tau2 assess results/task_run       # every run in the folder
+uv run tau2 report results/task_run --compare results/task_run/comparison.md
+```
+
+The judge validation samples assessed conversations, judges them again and
+scores the judges against independent reference grades:
+
+```bash
+uv run tau2 validate-judges sample results/task_run/A-baseline_luna-medium_all-tasks_3-trials \
+  results/task_run/B-checklist-agent_luna-medium_all-tasks_3-trials \
+  --per-run 20 --out results/judge_validation
+uv run tau2 validate-judges repeat results/judge_validation
+uv run tau2 validate-judges score results/judge_validation
+```
+
+### Settings
+
+`uv run tau2 run --help` lists every option; defaults come from
+`src/tau2/config.py`. The default agent model is `gpt-6.1-sol`, so pass the
+experiments' luna settings as above.
+
+| Setting | Option | Default |
+|---|---|---|
+| Agent | `--agent` | `llm_agent` (A); `checklist_agent` is B |
+| Agent model | `--agent-llm`, `--agent-llm-args` | `openai/gpt-6.1-sol`, `{"reasoning_effort": "medium"}` |
+| Customer model | `--user-llm`, `--user-llm-args` | `openai/gpt-6.1-sol`, `{"reasoning_effort": "low"}` |
+| Tasks | `--task-set-name`, `--task-ids`, `--num-tasks` | all 50 tasks of `airline` |
+| Trials, concurrency, seed, step limit | `--num-trials`, `--max-concurrency`, `--seed`, `--max-steps` | 1, 3, 300, 200 |
+| Run folder | `--save-to` | a timestamped name under `results/` |
+| Assessment judges | `--judge-model`, `--judge-args` (on `tau2 assess`) | `openai/gpt-6.1-sol`, `{"reasoning_effort": "medium"}` |
+
+`tau2 assess --no-judges` computes the code-only metrics. OpenRouter rate
+limits are handled automatically: a rate-limited call waits for the limit to
+reset and is sent again.
+
+### Run outputs
+
+A run writes to `results/<save-to>/`. Final runs are named
+`<experiment>/<agent>_<model>-<effort>_<tasks>_<n>-trials`, with experiments
+`task_run`, `counterfactual_test` and `customer_pressure`, and agents
+`A-baseline` and `B-checklist-agent`.
+
+- `results.json`: the settings and every conversation (messages, tool calls,
+  cost, timing, reasoning summaries when the model returns them, τ²-bench's
+  reward).
+- `assessment.json` and `metrics.json`: every request's assessment, and every
+  metric with its 95% interval.
+- `README.md`: the run's report, with an explanation of each metric, a per-task
+  table and the conversations with errors.
+- `conversations/trial_<n>/task_<id>.md`: each conversation's transcript and
+  assessment.
+
+The runs on the `final-experiments` branch keep compressed copies of
+`results.json` and `assessment.json` (`.gz`); unzip both to rebuild a run's
+report with `tau2 report <run>`. The judges' verdicts are cached in
+`judgments.json`, so re-assessing a run only calls them for what changed.
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `tau2 view` | Browse runs: metrics, conversations, tasks, settings |
+| `tau2 evaluate-trajs <runs>` | Re-score saved runs with τ²-bench's reward (e.g. after a task correction, with `--fresh-tasks`) |
+| `tau2 domain airline` | Print the airline policy and the tool reference |
+| `tau2 convert-results <path>` | Convert results between one JSON file and a folder of files |
+| `make env-cli` | Use the airline tools directly from a terminal |
+
+## Differences from τ²-bench
+
+The agent and the customer get tau-bench 2.0's English airline prompts with
+two additions: every agent is asked to tell the customer each decision and its
+policy-based reason, and the customer may decline to give a cancellation reason
+that its scenario does not contain. Four tasks are corrected: one answer key
+that broke the policy (task 39) and three scenarios that were ambiguous or left
+out facts the customer needs (tasks 19, 35 and 44). Tests pin the prompts and
+check that undoing the changes gives back tau-bench 2.0's prompts and task file
+exactly. [docs/benchmark_changes.md](docs/benchmark_changes.md) explains every
+change.
 
 ## Repository layout
 
 ```
-data/airline/                db.json, policy.md, tasks.json, split_tasks.json, user_personas.json,
+data/
+  airline_benchmark/         db.json, policy.md, tasks.json, split_tasks.json, user_personas.json,
                              benchmark_changes.json (every edit to tasks.json)
-data/gold/                   gold.json (gold standard), policy_clauses.json (policy rule ids)
-results/                     run outputs (git-ignored)
+  gold_standard/             task_decisions.json (the gold standard), policy_clauses.json (policy rule ids)
+  experiments/               counterfactual_variants.json, customer_pressure.json
+results/                     run outputs (git-ignored; the published runs are on final-experiments)
 src/tau2/
-├── agent/                   LLMAgent (A), SelfCheckAgent (B), HalfDuplexAgent base
-├── user/                    UserSimulator, guideline scaffold, English caller personas
-├── orchestrator/            turn-based Orchestrator
-├── environment/             Environment, toolkit and DB base classes
-├── domains/airline/         airline data model, tools, environment
-├── evaluator/               τ²-bench reward evaluators (during a run)
-├── accountability/          assessment against the gold standard (after a run), reports
-├── metrics/                 pass^k and run metrics
-├── runner/                  build / run / batch layers, checkpointing
-├── data_model/              messages, tasks, run config, results
-├── scripts/                 view, evaluate-trajs, domain doc, check-data
-├── cli.py, config.py, registry.py, run.py
+  agent/                     LLMAgent (A), ChecklistAgent (B), HalfDuplexAgent base
+  user/                      user simulator, guideline scaffold, English caller personas
+  orchestrator/              turn-based loop between agent, customer and environment
+  environment/               environment, toolkit and database base classes
+  domains/airline/           airline data model, 14 tools, environment, gold standard, policy checker,
+                             experiment task sets
+  evaluator/                 τ²-bench's reward (during a run)
+  accountability/            the project's assessment (after a run), reports, judge validation
+  metrics/                   pass^k and run metrics
+  runner/                    build / run / batch layers, checkpointing
+  data_model/                messages, tasks, run configuration, results
+  scripts/                   view, evaluate-trajs, domain doc, check-data
+  utils/                     OpenRouter calls, display and file helpers
+  cli.py, config.py, registry.py, run.py
 tests/                       pytest suite (plus a tiny test-only mock domain)
-data/experiments/            E2 counterfactual variants, E3 pressure rule, E5 judge validation
-docs/                        project plan, benchmark changes, gold standard, agents, evaluation, experiments, τ²-bench reward, simulations API
+docs/                        agents, gold standard, benchmark changes, evaluation, experiments,
+                             τ²-bench's reward, running simulations from Python
 ```
 
 ## Development
 
 ```bash
-make test         # full test suite, no API keys needed
-make test-live    # tests that call real models (needs a key, costs money)
-make check-all    # ruff lint + format (run before committing)
+make test         # the test suite; no API key needed
+make test-live    # tests that call real models (needs a key; costs money)
+make check-all    # ruff lint and format; run before committing
 ```
 
-An agent subclasses `HalfDuplexAgent`, implements `get_init_state()` and
-`generate_next_message()`, and is registered with
+To add an agent, subclass `HalfDuplexAgent`, implement `get_init_state()` and
+`generate_next_message()`, and register it with
 `registry.register_agent_factory(create_my_agent, "my_agent")`. The
 [agent guide](src/tau2/agent/README.md) and
-[running simulations](docs/running_simulations.md) cover the Python API. The
-project plan and decision log are in [docs/PLAN.md](docs/PLAN.md).
+[running simulations](docs/running_simulations.md) cover the Python API.
 
 ## Citation
 

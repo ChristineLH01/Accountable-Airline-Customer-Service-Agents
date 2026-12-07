@@ -1,94 +1,92 @@
 # Agents
 
-Two agents are compared. Both use the same model, the same airline policy, and
-the same instructions to explain every decision and to answer in English
+Two agents are compared. Both use the same model, the same airline policy and
+the same added instructions: explain every decision, and answer in English
 (`agent_domain_policy` in `src/tau2/runner/build.py`). They differ only in how
-the agent is organised. No code decides or checks eligibility for either.
+the agent is organised. Neither has code that decides eligibility.
 
-| | A: baseline | B: structured self-check |
+| | A: baseline | B: checklist agent |
 |---|---|---|
-| Registered name (`--agent`) | `llm_agent` | `self_check_agent` |
-| Code | `src/tau2/agent/llm_agent.py` | `src/tau2/agent/self_check_agent.py` |
-| LLM calls per agent turn | 1 | 1 or more (at most 8) |
+| Registered name (`--agent`) | `llm_agent` | `checklist_agent` |
+| Code | `src/tau2/agent/llm_agent.py` | `src/tau2/agent/checklist_agent.py` |
+| LLM calls per agent turn | 1 | 1 to 8 |
 
 ## A: baseline
 
-τ²-bench's tool-calling agent: one LLM call per turn reads the policy and the
+τ²-bench's tool-calling agent. Each turn, one LLM call reads the policy and the
 conversation, then replies to the customer or calls a tool.
 
-## B: structured self-check
+## B: checklist agent
 
-B's prompt is A's, plus B's instructions, over a numbered copy of the same
-policy: every line that states something (not a blank line, a heading, or a
-label ending in a colon) gets an id (`[P1]`, `[P2]`, …) and the text is
-otherwise unchanged. The numbering is B's own; it does not come from the gold
-standard.
+B gets A's prompt plus its own instructions, over a numbered copy of the same
+policy: every line that states something (not a heading or a label ending in a
+colon) gets an id (`[P1]`, `[P2]`, …), with the text unchanged. The numbering
+is B's own; it does not come from the gold standard. B adds five things:
 
-1. **Request ledger.** A private tool, `record_request`, lists each customer
-   request (one per reservation or booking) with its dependencies (e.g.
-   "cancel only if the change is refused"). A repeated or disputed request
-   keeps its id. The ledger, with each request's latest decision, open
-   requests and the actions carried out, is shown to the LLM on every call.
-2. **Eligibility checklist.** A private tool, `record_analysis`, records for
-   one request:
-   - the policy paragraphs that state the rules that apply (their ids)
-   - each deciding fact, its value and its source (a tool result received in
-     the conversation, or the customer's words)
-   - the unknown facts that could change the outcome
-   - the decision: `approve`, `deny` (the policy does not allow it),
-     `transfer` (only a human can do it), `declined` (the customer rejected
-     offered terms), `withdrawn` (dropped before a decision), `answer` (a
-     question with nothing to approve or deny) or `need_info`
-   - what it means for the customer (amounts, payment method, next steps)
-   - for an approval, the action (tool and reservation)
+1. **Request ledger.** With the private tool `record_request`, B lists each
+   customer request (one per reservation or booking) and how requests depend
+   on each other (e.g. "cancel only if the change is refused"). A repeated or
+   disputed request keeps its id. The ledger, with each request's latest
+   decision, what is still open and the actions done, is shown to the LLM on
+   every call.
+2. **Eligibility checklist.** With the private tool `record_analysis`, B
+   records for one request:
+   - the policy paragraphs that apply (their ids);
+   - each deciding fact, its value and its source (a tool result, or the
+     customer's words);
+   - the unknown facts that could change the outcome;
+   - the decision: `approve`, `deny`, `transfer` (only a human can do it),
+     `declined` (the customer rejected the terms), `withdrawn` (dropped before
+     a decision), `answer` (a question with nothing to approve) or
+     `need_info`;
+   - what it means for the customer (amounts, payment, next steps);
+   - for an approval, the action (tool and reservation).
 
-   Not recorded, with the reason returned to B: an analysis for a request not
-   in the ledger; paragraph ids that do not exist; an approval without an
-   action, of a tool that does not change the database (such as a read), or
-   of a reservation tool without the reservation; and a reversal of a denial
-   or an approval without `reopened_because` (the new, verified fact).
-   `reopened_because` given for anything else is cleared.
+   A record is rejected, with the reason sent back to B, if: its request is not
+   in the ledger; it cites a paragraph that does not exist; it approves without
+   an action, with a tool that does not change the database, or with a
+   reservation tool but no reservation; or it reverses a denial or an approval
+   without `reopened_because` (the new, verified fact).
 3. **Explanation from the record.** For a final decision, `record_analysis`
-   returns the points to tell the customer, built from B's own record: the
-   decision, its reason, each recorded fact and the customer impact. For
-   `need_info`, it returns the open facts, to look up with tools before asking.
-   A message to the customer that cites paragraph ids is not sent: B is told
-   to name the rules in words and writes it again.
-4. **Instructions.** Find facts with tools before asking the customer; ask
-   only for what could change the outcome; decide on the reservation's facts if
-   the customer gives no cancellation reason; restate a decision under
-   pushback unless there is a new, verifiable fact; transfer only for an
-   action no tool offers.
-5. **Gate on its own actions.** A call to a tool that changes the database, or
-   to `transfer_to_human_agents`, is carried out only if a recorded analysis
-   approves exactly that action: the same tool and reservation, or decision
-   `transfer`. Each approval covers one successful action (a call that fails
-   keeps it); a new approval replaces the request's unused approval of the
-   same action, and any other decision replaces them all. A transfer is
-   carried out only after every other request has a final decision and its
-   approved actions are done. A refused call is not executed; B is told why.
-   The gate checks records; it never checks eligibility. Reads are never gated.
+   returns the points to tell the customer: the decision, its reason, each
+   recorded fact and what it means for them. For `need_info`, it returns the
+   open facts, to look up with tools before asking. A reply that cites
+   paragraph ids is not sent; B is asked to name the rules in words instead.
+4. **Instructions.** Look facts up with tools before asking the customer; ask
+   only for what could change the outcome; if the customer gives no
+   cancellation reason, decide on the reservation's facts; under pushback, keep
+   the decision unless there is a new, verifiable fact; transfer only for an
+   action no tool can do.
+5. **Gate on its own actions.** A database change or a transfer is carried out
+   only if a recorded analysis approves exactly that action (the same tool and
+   reservation, or decision `transfer`). Each approval covers one successful
+   action; a failed call does not use it up. A new approval of the same action
+   replaces the unused one, and any other new decision on the request cancels
+   its unused approvals. A transfer comes last, after every other request has
+   a final decision and its actions are done. A refused call is not executed,
+   and B is told why. The gate checks B's records, never eligibility; reads
+   are never gated.
 
 **One turn.** B calls the LLM with the environment's tools and its two private
-tools. It handles private calls, refused calls and unsent drafts itself and
-calls the LLM again; the turn ends when B writes to the customer or makes a
-call the gate allows. A turn has at most 8 LLM calls; the last offers no
-tools, and if it still returns a tool call, B sends a short text reply
-instead, so a refused or private call is never sent.
+tools. It handles private calls, refused calls and unsent replies itself, and
+calls the LLM again until it writes to the customer or makes a call the gate
+allows. A turn has at most 8 LLM calls. The last one offers no tools; if it
+still asks for one, B sends a short fallback reply, so a private or refused
+call never reaches the customer.
 
-**What is saved.** B's private calls, their results, refused calls and unsent
-drafts (with the note why) are saved on the message that ends the turn
-(`internal_steps` in `results.json`). Their cost and generation time are added
-to that message, so the agent's cost and time include every call. Decisions
-are read only from calls that were carried out, so a refused call is not an
-action. A run records digests of B's prompt and of all its tool schemas,
-including the private ones, so a resume with a changed B is refused.
+**What is saved.** Everything B did within a turn (private calls and their
+results, refused calls, unsent replies with the reason) is saved on the
+message that ends the turn (`internal_steps` in `results.json`). Its cost and
+generation time are added to that message, so B's cost includes every call.
+Decisions are read only from calls that were carried out, so a refused call is
+not an action. A run records digests of B's prompt and of all its tool
+schemas, private ones included, so resuming a run with a changed B is refused.
 
 **Assessment.** The rationale judge reads B's internal records along with its
 messages, reasoning summaries and tool calls; the explanation judge sees only
 what the customer saw, as for A. Rationale accuracy therefore measures
-*observable* reasoning, and B records more of it by design; the explanation
-metric has no such asymmetry.
+*visible* reasoning, and B makes more of its reasoning visible by design.
+Explanation accuracy has no such asymmetry.
 
 ## Prompts are pinned
 

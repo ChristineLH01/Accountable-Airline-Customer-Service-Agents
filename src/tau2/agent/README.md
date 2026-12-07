@@ -22,7 +22,7 @@ HalfDuplexParticipant   (base/participant.py)
         |
   LLMAgent              (llm_agent.py; also mixes in LLMConfigMixin)
         |
-  SelfCheckAgent        (self_check_agent.py)
+  ChecklistAgent        (checklist_agent.py)
 ```
 
 ### HalfDuplexAgent
@@ -61,7 +61,7 @@ parameters and a `set_seed()` that writes the seed into `llm_args`.
 | Registered name | Class | What it does |
 |-----------------|-------|--------------|
 | `llm_agent` (default) | `LLMAgent` | Agent A: an LLM with tool calling. The system prompt is a short instruction block plus the policy. |
-| `self_check_agent` | `SelfCheckAgent` | Agent B: A plus a request ledger, a self-built eligibility checklist (two private tools) and a gate that carries out a database change or transfer only with a recorded approval. See `docs/agents.md`. |
+| `checklist_agent` | `ChecklistAgent` | Agent B: A plus a request ledger, a self-built eligibility checklist (two private tools) and a gate that carries out a database change or transfer only with a recorded approval. See `docs/agents.md`. |
 
 ```python
 from tau2.agent import LLMAgent

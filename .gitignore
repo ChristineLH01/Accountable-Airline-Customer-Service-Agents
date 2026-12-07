@@ -21,11 +21,16 @@ results/**
 !results/*/*/results.json.gz
 !results/*/*/assessment.json.gz
 !results/*/*/conversations/
-!results/*/*/conversations/*.md
+!results/*/*/conversations/*/
+!results/*/*/conversations/*/*.md
+!results/judge_validation/*.json
+!results/judge_validation/judge_prompts/*.md
 results/pilot/
 results/smoke/
-# Course deliverables are written locally and never pushed
+# Course deliverables and the team's working notes stay local
 milestones_reports/
+/PLAN.md
+/spot_checks.md
 .ruff_cache
 
 # Byte-compiled / optimized / DLL files

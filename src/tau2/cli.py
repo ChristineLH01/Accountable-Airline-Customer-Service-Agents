@@ -136,7 +136,7 @@ def add_run_args(parser):
         "--output",
         type=str,
         required=False,
-        help="The path to save the simulation results. Will be saved to results/<save_to>/results.json; <save_to> may contain subdirectories, e.g. main/B-luna_all50_t3. If not provided, will save to <timestamp>_<domain>_<agent>_<agent-llm>_<user>_<user-llm>. If the file already exists, it will try to resume the run.",
+        help="The path to save the simulation results. Will be saved to results/<save_to>/results.json; <save_to> may contain subdirectories, e.g. task_run/A-baseline_luna-medium_all-tasks_3-trials. If not provided, will save to <timestamp>_<domain>_<agent>_<agent-llm>_<user>_<user-llm>. If the file already exists, it will try to resume the run.",
     )
     parser.add_argument(
         "--max-concurrency",
@@ -541,14 +541,17 @@ def main():
     )
     report_parser.set_defaults(func=lambda args: run_report(args))
 
-    # Judge validation: sample conversations, write packets, score agreement
+    # Judge validation (E5): sample conversations, judge them again, score agreement
     validate_parser = subparsers.add_parser(
         "validate-judges",
-        help="Judge validation: sample assessed conversations and write the "
-        "judges' prompts for reference graders, or score the judge's agreement",
+        help="Judge validation (E5): sample assessed conversations and write the "
+        "judges' prompts for reference graders, judge them again, or score the "
+        "judge's agreement",
     )
     validate_sub = validate_parser.add_subparsers(dest="step", required=True)
-    sample_parser = validate_sub.add_parser("sample", help="Sample and write packets")
+    sample_parser = validate_sub.add_parser(
+        "sample", help="Sample conversations; write judge_prompts/ and grades.json"
+    )
     sample_parser.add_argument("runs", nargs="+", help="Assessed run folders")
     sample_parser.add_argument("--per-run", type=int, default=20)
     sample_parser.add_argument("--seed", type=int, default=329)
@@ -557,10 +560,8 @@ def main():
         "repeat", help="Judge the sampled conversations a second time"
     )
     repeat_parser.add_argument("out", help="The folder written by `sample`")
-    repeat_parser.add_argument("--label", default="repeat2")
     score_parser = validate_sub.add_parser("score", help="Score agreement")
     score_parser.add_argument("out", help="The folder written by `sample`")
-    score_parser.add_argument("--repeat-label", default="repeat2")
     validate_parser.set_defaults(func=lambda args: run_validate_judges(args))
 
     # Convert results format command
@@ -760,18 +761,19 @@ def run_validate_judges(args):
     from tau2.accountability import validation
 
     if args.step == "repeat":
-        items = json.loads((Path(args.out) / validation.SAMPLE_FILE).read_text())
-        validation.repeat_judging(items, args.label)
-        print(f"Judged {len(items)} sampled conversations again ({args.label})")
+        validation.repeat_judging(Path(args.out))
+        print(f"Judged the sampled conversations again ({validation.GRADES_FILE})")
         return
     if args.step == "sample":
         runs = _find_runs(args.runs)
         items = validation.sample(runs, args.per_run, args.seed)
-        validation.write_packets(items, Path(args.out))
-        print(f"Wrote {len(items)} conversations' packets to {args.out}")
+        validation.write_sample(items, Path(args.out))
+        print(f"Wrote {len(items)} conversations' judge prompts to {args.out}")
         return
-    result = validation.score(Path(args.out), args.repeat_label)
-    (Path(args.out) / "agreement.json").write_text(json.dumps(result, indent=1))
+    result = validation.score(Path(args.out))
+    (Path(args.out) / validation.AGREEMENT_FILE).write_text(
+        json.dumps(result, indent=1)
+    )
     print(json.dumps(result, indent=1))
 
 

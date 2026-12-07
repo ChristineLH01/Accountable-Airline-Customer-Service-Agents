@@ -53,8 +53,8 @@ Use Pydantic `BaseModel` for state classes (see `LLMAgentState` in
 prompt; without the explanation clause it is the τ-bench 2.0 English agent
 prompt. `tests/test_domains/test_airline/test_prompts_airline.py` pins them
 with a digest; changing any of them changes results comparability, so update
-the digest only deliberately. `SelfCheckAgent`'s instructions
-(`SELF_CHECK_INSTRUCTION`), its paragraph numbering and its private tool
+the digest only deliberately. `ChecklistAgent`'s instructions
+(`CHECKLIST_INSTRUCTION`), its paragraph numbering and its private tool
 schemas are pinned in the same test.
 
 ### Registration

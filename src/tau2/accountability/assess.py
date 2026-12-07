@@ -589,7 +589,7 @@ def assess_run(
 ) -> RunAssessment:
     """Assess every conversation of a saved run and write ``assessment.json``.
 
-    With ``label`` (e.g. "repeat2"), the judges are called again with their own
+    With ``label`` (e.g. "repeat"), the judges are called again with their own
     cache (``judgments_<label>.json``) and the result is written to
     ``assessment_<label>.json``, leaving the main assessment untouched: this
     measures how much the judges vary on the same conversations.

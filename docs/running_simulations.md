@@ -1,12 +1,11 @@
 # Running Simulations
 
-This guide covers the `tau2.runner` API for running airline simulations at
-different levels of control, from a single CLI command to wiring every
-component yourself.
+This guide shows how to run airline simulations at three levels of control:
+from one CLI command to building every component yourself.
 
 ## Architecture overview
 
-The runner is organized into three layers:
+The runner has three layers:
 
 | Layer | Module | Purpose |
 |-------|--------|---------|
@@ -14,8 +13,8 @@ The runner is organized into three layers:
 | **Layer 2** | `tau2.runner.build` | Build the environment, agent, user and orchestrator from registered names or a `RunConfig`. |
 | **Layer 3** | `tau2.runner.batch` | Batch execution with concurrency, checkpointing, retries and logging. |
 
-Each layer builds on the one below it; you can enter at any level. Everything
-is also importable from `tau2.run` and `tau2.runner`.
+Each layer builds on the one below, and you can start at any of them.
+Everything is importable from `tau2.run` and `tau2.runner`.
 
 ---
 
@@ -32,8 +31,7 @@ tau2 run --agent-llm openai/gpt-6.1-sol --user-llm openai/gpt-6.1-sol --task-ids
 tau2 run --max-concurrency 8 --save-to my_run --auto-resume
 ```
 
-See `tau2 run --help` for all
-options.
+See `tau2 run --help` for all options.
 
 ---
 
@@ -64,9 +62,8 @@ print(f"Average reward: {metrics.avg_reward}")
 print(f"pass^k: {metrics.pass_hat_ks}")
 ```
 
-`run_domain()` loads and filters the tasks, saves to
-`results/<save_to or auto name>/results.json`, runs the batch and
-displays the metrics.
+`run_domain()` loads and filters the tasks, runs them, saves the results to
+`results/<save_to or auto name>/results.json` and prints the metrics.
 
 `RunConfig` fields (defaults from [`src/tau2/config.py`](../src/tau2/config.py)):
 
@@ -130,9 +127,9 @@ adds both.
 
 ## Level 3: Instance-based Python API
 
-Build instances yourself and call `run_simulation()`. Use this for agents
-that are not registered, fine-grained control over construction, or
-embedding simulations in your own pipeline.
+Build the components yourself and call `run_simulation()`. Use this for an
+agent that is not registered, for full control over how things are built, or
+to embed simulations in your own pipeline.
 
 ### Using the build helpers
 
@@ -204,22 +201,20 @@ print(f"Reward: {result.reward_info.reward}")
 ### The prompts and the τ-bench 2.0 baseline
 
 The registered builders produce τ-bench 2.0's English airline prompts plus the
-project's additions; `tests/test_domains/test_airline/test_prompts_airline.py`
-pins them with a digest and checks that removing the additions gives back
-τ-bench 2.0's prompts exactly. Two pieces are added on top of the raw data, so
-keep them when you build instances yourself:
+project's additions ([benchmark_changes.md](benchmark_changes.md));
+`tests/test_domains/test_airline/test_prompts_airline.py` pins them. If you
+build components yourself, keep these two additions:
 
 - **Agent policy**: `agent_domain_policy(env)` returns
-  `data/airline/policy.md`, `AGENT_DECISION_EXPLANATION_CLAUSE` and
+  `data/airline_benchmark/policy.md`, `AGENT_DECISION_EXPLANATION_CLAUSE` and
   `AGENT_LANGUAGE_CLAUSE` (all in `tau2.runner.build`), separated by blank
   lines. Passing `env.get_policy()` alone omits both clauses.
 - **Caller persona**: the user simulator's system prompt is the scaffold in
   `tau2.user.guidelines` (including the project's `CANCELLATION_REASON_RULE`)
-  with a persona from
-  `data/airline/user_personas.json` inserted. There are two
-  personas, `mamadou_diallo` (male) and `priya_patil` (female), chosen by
-  each task's caller gender; `assign_user_persona(domain, task_id, seed)`
-  picks it. Each `SimulationRun` records the persona ID in `user_persona`.
+  with a persona from `data/airline_benchmark/user_personas.json`. The two
+  personas, `mamadou_diallo` (male) and `priya_patil` (female), follow each
+  task's caller gender; `assign_user_persona(domain, task_id, seed)` picks
+  one. Each `SimulationRun` records it in `user_persona`.
 
 ### Evaluating a simulation separately
 
@@ -239,8 +234,7 @@ reward_info = evaluate_simulation(
 )
 ```
 
-For saved runs, `tau2 evaluate-trajs` does this for every simulation in a
-results file.
+For a saved run, `tau2 evaluate-trajs` does this for every simulation.
 
 ---
 

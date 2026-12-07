@@ -16,7 +16,7 @@ is recomputed from the edited database:
 
 ``enumerate_candidates`` lists every such edit with its recomputed outcomes; the
 variants used in E2 are chosen from them and written to
-``data/experiments/counterfactual/variants.json`` (``write_variants``).
+``data/experiments/counterfactual_variants.json`` (``write_variants``).
 ``load_variant_gold`` turns that file into gold decisions for assessment:
 outcomes, conditions and deciding conditions only (no expected actions or
 explanation rubrics), which is what decision accuracy and the rationale judge

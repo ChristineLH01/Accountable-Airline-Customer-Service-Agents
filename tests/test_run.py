@@ -67,7 +67,7 @@ def test_get_options():
     """Test that we can get available options from the registry"""
     options = get_options()
     assert "airline" in options.domains
-    assert set(options.agents) == {"llm_agent", "self_check_agent"}
+    assert set(options.agents) == {"llm_agent", "checklist_agent"}
     assert options.users == ["user_simulator"]
 
 

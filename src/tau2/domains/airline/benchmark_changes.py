@@ -1,7 +1,7 @@
 """The project's recorded changes to the airline tasks of tau2-bench.
 
-``data/airline/tasks.json`` is tau2-bench's task file (the tau3-bench release)
-with the changes listed in ``data/airline/benchmark_changes.json`` applied.
+``data/airline_benchmark/tasks.json`` is tau2-bench's task file (the tau3-bench release)
+with the changes listed in ``data/airline_benchmark/benchmark_changes.json`` applied.
 Each change replaces ``original`` with ``changed`` in one field of one task, so
 undoing them gives back the original file; ``docs/benchmark_changes.md``
 explains them. ``tasks.json`` is edited directly; this module only records and

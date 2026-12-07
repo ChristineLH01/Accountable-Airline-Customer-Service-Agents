@@ -47,9 +47,9 @@ def test_assess_and_report_a_run(tmp_path):
     assert "## Per task" in readme
     # Both conversations have an error (task 7: the follow-up upgrade was not
     # done; task 0: a transfer the policy does not require), each linked.
-    assert "(conversations/task7_t0.md)" in readme
-    assert "(conversations/task0_t0.md)" in readme
-    transcript = (run / "conversations" / "task7_t0.md").read_text()
+    assert "(conversations/trial_1/task_07.md)" in readme
+    assert "(conversations/trial_1/task_00.md)" in readme
+    transcript = (run / "conversations" / "trial_1" / "task_07.md").read_text()
     assert "wrongful denial" in transcript and "cancel_reservation" in transcript
 
 
@@ -82,11 +82,13 @@ def test_reports_replace_old_transcripts(tmp_path):
     run = tmp_path / "A_t1"
     _save_run(run)
     assess_run(run, use_judges=False)
-    stale = run / "conversations" / "task99_t0.md"
-    stale.parent.mkdir(exist_ok=True)
+    stale = run / "conversations" / "trial_9" / "task_99.md"
+    stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text("old")
     write_report(run)
-    assert not stale.exists()
+    assert not stale.exists() and not stale.parent.exists()
+    # Every conversation gets a transcript, also those without an error.
+    assert len(list((run / "conversations").rglob("*.md"))) == 2
 
 
 def test_judged_and_unjudged_transfer_rates_are_not_compared(tmp_path):
@@ -132,3 +134,10 @@ def test_published_files_drop_raw_responses_and_unzip_to_the_run(tmp_path):
         "raw_data" not in m for s in restored["simulations"] for m in s["messages"]
     )
     assert len(restored["simulations"]) == len(data["simulations"])
+
+
+def test_renamed_agents_show_their_current_name():
+    from tau2.accountability.report import agent_name
+
+    assert agent_name("llm_agent") == "`llm_agent`"
+    assert agent_name("self_check_agent").startswith("`checklist_agent` (recorded as")

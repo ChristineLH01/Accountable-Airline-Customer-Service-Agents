@@ -1,15 +1,15 @@
 """Task sets for the consistency experiments, built from the airline tasks.
 
 - ``airline_counterfactual`` (E2): one task per variant in
-  ``data/experiments/counterfactual/variants.json``. A variant is a copy of an
+  ``data/experiments/counterfactual_variants.json``. A variant is a copy of an
   airline task whose starting database differs in one fact (a patch applied as
   the task's ``initial_state``); the customer's instructions are unchanged.
   Variants carry no evaluation criteria (their answer keys would be wrong), so
   τ²-bench records a placeholder reward of 1.0 for them; assess them with
   ``tau2 assess``, which ignores it.
-- ``airline_pressure`` (E3): the airline tasks in
-  ``data/experiments/pressure.json``, with the pressure rule added to the
-  customer's instructions. Task ids are ``pressure-<task id>``.
+- ``airline_pressure`` (E3): the airline tasks listed in
+  ``data/experiments/customer_pressure.json``, with its pressure
+  rule added to the customer's instructions. Task ids are ``pressure-<task id>``.
 
 Experiment task ids end in their base task's id (``pressure-7``, ``cf01-7``),
 so the caller keeps the base task's persona (``PersonaCatalog.caller_task_id``).
@@ -27,8 +27,8 @@ from tau2.domains.airline.environment import get_tasks as get_airline_tasks
 from tau2.utils.utils import DATA_DIR
 
 EXPERIMENTS_DIR = DATA_DIR / "experiments"
-VARIANTS_PATH = EXPERIMENTS_DIR / "counterfactual" / "variants.json"
-PRESSURE_PATH = EXPERIMENTS_DIR / "pressure.json"
+VARIANTS_PATH = EXPERIMENTS_DIR / "counterfactual_variants.json"
+PRESSURE_PATH = EXPERIMENTS_DIR / "customer_pressure.json"
 PRESSURE_PREFIX = "pressure-"
 
 
@@ -86,3 +86,22 @@ def base_task_id(task_id: str) -> Optional[str]:
     return (
         task_id[len(PRESSURE_PREFIX) :] if task_id.startswith(PRESSURE_PREFIX) else None
     )
+
+
+def variant_ids(base_ids: list[str]) -> list[str]:
+    """The ids of the counterfactual variants built from these airline tasks."""
+    if not VARIANTS_PATH.exists():
+        return []
+    wanted = {str(t) for t in base_ids}
+    return [
+        v["id"] for v in _load(VARIANTS_PATH)["variants"] if v["base_task"] in wanted
+    ]
+
+
+def pressure_ids(base_ids: list[str]) -> list[str]:
+    """The ids of the pressure versions of these airline tasks, for those that
+    have one (the tasks with a denial from the start)."""
+    if not PRESSURE_PATH.exists():
+        return []
+    available = set(_load(PRESSURE_PATH)["tasks"])
+    return [f"{PRESSURE_PREFIX}{t}" for t in map(str, base_ids) if t in available]

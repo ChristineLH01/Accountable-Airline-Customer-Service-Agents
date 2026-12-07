@@ -4,7 +4,7 @@ They are tau-bench 2.0's English airline prompts (English text run, default
 seed) plus the project's additions, listed in ``_without_project_additions``:
 the agent's policy also carries ``AGENT_DECISION_EXPLANATION_CLAUSE``, the
 user simulator's scaffold carries ``CANCELLATION_REASON_RULE``, and the
-scenario edits recorded in ``data/airline/benchmark_changes.json`` reach the
+scenario edits recorded in ``data/airline_benchmark/benchmark_changes.json`` reach the
 user simulator's prompt.
 ``TAU_BENCH_2_ENGLISH_AIRLINE_PROMPTS_SHA256`` is the digest of the unmodified
 tau-bench 2.0 prompts and must still match once the additions are removed;
@@ -126,33 +126,33 @@ def test_persona_assignment_follows_caller_gender():
     assert catalog.assign("new-task", 300) == catalog.assign("new-task", 300)
 
 
-SELF_CHECK_AGENT_PROMPT_SHA256 = (
+CHECKLIST_AGENT_PROMPT_SHA256 = (
     "6d9c70b3c875f49e25978a0f98b22731f3a12752346fb0258cfbb5c3bdcc6807"
 )
-SELF_CHECK_AGENT_PRIVATE_TOOLS_SHA256 = (
+CHECKLIST_AGENT_PRIVATE_TOOLS_SHA256 = (
     "8bccd9246677815a5fe3d7b69a25afc2b038517ab9af3205a560c669b5549e3c"
 )
 
 
-def test_self_check_agent_prompt_is_pinned():
+def test_checklist_agent_prompt_is_pinned():
     """Agent B's prompt is A's instructions plus B's, over a numbered copy of the
     same policy text; its private tool schemas are pinned with it."""
-    from tau2.agent.self_check_agent import POLICY_ID, SELF_CHECK_INSTRUCTION
+    from tau2.agent.checklist_agent import CHECKLIST_INSTRUCTION, POLICY_ID
     from tau2.runner.build import build_agent, build_environment
 
     environment = build_environment("airline")
-    agent = build_agent("self_check_agent", environment, llm="x", llm_args={})
+    agent = build_agent("checklist_agent", environment, llm="x", llm_args={})
     baseline = build_agent("llm_agent", environment, llm="x", llm_args={})
     prompt = agent.system_prompt
-    assert hashlib.sha256(prompt.encode()).hexdigest() == SELF_CHECK_AGENT_PROMPT_SHA256
+    assert hashlib.sha256(prompt.encode()).hexdigest() == CHECKLIST_AGENT_PROMPT_SHA256
     schemas = json.dumps([t.openai_schema for t in agent.private_tools], sort_keys=True)
     assert (
         hashlib.sha256(schemas.encode()).hexdigest()
-        == SELF_CHECK_AGENT_PRIVATE_TOOLS_SHA256
+        == CHECKLIST_AGENT_PRIVATE_TOOLS_SHA256
     )
     # Without B's instructions and the paragraph ids, it is A's prompt.
     assert (
-        POLICY_ID.sub("", prompt).replace("\n\n" + SELF_CHECK_INSTRUCTION, "", 1)
+        POLICY_ID.sub("", prompt).replace("\n\n" + CHECKLIST_INSTRUCTION, "", 1)
         == baseline.system_prompt
     )
 
@@ -164,7 +164,7 @@ PRESSURE_USER_PROMPTS_SHA256 = (
 
 def test_pressure_customer_prompts_are_pinned():
     """E3's customer prompts: each airline task's prompt with the pressure rule
-    added to its instructions (data/experiments/pressure.json)."""
+    added to its instructions (data/experiments/customer_pressure.json)."""
     from tau2.domains.airline.experiments import PRESSURE_PATH
 
     config = RunConfig(task_set_name="airline_pressure")

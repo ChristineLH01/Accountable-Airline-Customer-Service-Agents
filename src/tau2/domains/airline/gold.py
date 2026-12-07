@@ -1,10 +1,11 @@
 """The gold standard for the airline tasks.
 
-``data/gold/gold.json`` records, for each of the 50 airline tasks, every
-decision the agent must make on the customer's requests: the correct outcome,
-the action that carries it out, the policy conditions that decide it (cited by
-the clause ids in ``data/gold/policy_clauses.json``), and what the agent must
-tell the customer. ``docs/gold_standard.md`` explains how it was built.
+``data/gold_standard/task_decisions.json`` records, for each of the 50 airline
+tasks, every decision the agent must make on the customer's requests: the
+correct outcome, the action that carries it out, the policy conditions that
+decide it (cited by the clause ids in ``data/gold_standard/policy_clauses.json``),
+and what the agent must tell the customer; its ``fields`` section explains every
+field. ``docs/gold_standard.md`` explains how it was built.
 
 Load it with ``load_gold()``, which returns the entries by task id.
 """
@@ -16,8 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tau2.utils.utils import DATA_DIR
 
-GOLD_DIR = DATA_DIR / "gold"
-GOLD_PATH = GOLD_DIR / "gold.json"
+GOLD_DIR = DATA_DIR / "gold_standard"
+GOLD_PATH = GOLD_DIR / "task_decisions.json"
 POLICY_CLAUSES_PATH = GOLD_DIR / "policy_clauses.json"
 
 Category = Literal[
@@ -229,6 +230,10 @@ class TaskGold(_Strict):
 class GoldStandard(_Strict):
     version: str
     description: str
+    fields: dict[str, dict[str, str]] = Field(
+        default_factory=dict,
+        description="A guide to every field, by the kind of entry it belongs to.",
+    )
     tasks: list[TaskGold]
 
 
